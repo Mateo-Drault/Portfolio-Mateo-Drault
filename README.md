@@ -30,7 +30,7 @@ Después podés ponerle tu propio dominio en *Settings → Domains* del proyecto
 
 ## Qué editar
 
-- **Mail**: sección `#contacto` en `index.html` (`tu-mail@ejemplo.com`). GitHub y LinkedIn ya están cargados.
+- **Mail y links**: sección `#contacto` en `index.html` (mail, GitHub, LinkedIn e Instagram ya están cargados).
 - **Textos de cada proyecto**: bloques "El proyecto", "Mi parte" y las tarjetas, en `index.html`.
 - **Números** (scripts, líneas, precisión de los modelos): atributos `data-count` en `index.html`. Salen de los repositorios y de los resultados de evaluación; actualizalos si cambian.
 - **Link de Horus AI**: verificá que `https://landing-horusai.vercel.app/` sea el correcto.
