@@ -205,7 +205,7 @@
         galerías horizontales, frase encendida y pasos
      --------------------------------------------------------- */
   const progress = $('#progress'), nav = $('#nav'), rail = $('#rail'), cursor = $('#cursor');
-  const ringEl = $('#ring-scroll');
+  const sysLists = $$('.systems').map((el) => ({ el, items: $$('.sys', el) }));
   const themed = $$('[data-theme]');
   const railLinks = $$('a', rail);
   const scenes = $$('[data-scene]');
@@ -255,7 +255,14 @@
     scenes.forEach((s) => {
       const r = s.getBoundingClientRect();
       if (r.bottom < -50 || r.top > vh + 50) return;
-      s.style.setProperty('--p', clamp(-r.top / (r.height - vh), 0, 1).toFixed(4));
+      const sp = clamp(-r.top / (r.height - vh), 0, 1);
+      s.style.setProperty('--p', sp.toFixed(4));
+      if (s.classList.contains('scene--slash')) {            // corte de katana
+        const cut = clamp((sp - 0.4) / 0.42, 0, 1);
+        s.style.setProperty('--draw', clamp((sp - 0.24) / 0.12, 0, 1).toFixed(3));
+        s.style.setProperty('--cut', (cut * cut * (3 - 2 * cut)).toFixed(3));
+        s.style.setProperty('--flash', (Math.max(0, 1 - Math.abs(sp - 0.385) / 0.03) * 0.85).toFixed(3));
+      }
     });
 
     // galerías que avanzan hacia el costado
@@ -267,8 +274,14 @@
       h.bar.style.transform = `scaleX(${p.toFixed(4)})`;
     });
 
-    // el sello de "Sobre mí" gira un poco más con el scroll
-    if (ringEl) ringEl.style.transform = `rotate(${(y * 0.09).toFixed(1)}deg)`;
+    // "Mi parte": se despliega el ítem que va pasando por la mitad de la pantalla
+    sysLists.forEach((s) => {
+      const r = s.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      let best = 0;
+      s.items.forEach((it, i) => { if (it.getBoundingClientRect().top <= vh * 0.6) best = i; });
+      s.items.forEach((it, i) => it.classList.toggle('on', i === best));
+    });
 
     // frase que se enciende palabra por palabra
     scrubs.forEach((s) => {
@@ -311,7 +324,7 @@
   }
   let startHero = () => {};
   function initReveal() {
-    const targets =$$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar');
+    const targets = $$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar, [data-lock]');
     const counters = $$('[data-count]');
     if (reduced || !('IntersectionObserver' in window)) {
       targets.forEach((el) => el.classList.add('is-in'));
@@ -461,6 +474,18 @@
   /* ---------------------------------------------------------
      Inicio
      --------------------------------------------------------- */
+  /* ---------------------------------------------------------
+     10b. Visor de Horus AI: reloj de grabación (el resto es CSS)
+     --------------------------------------------------------- */
+  function initHud() {
+    const rec = $('#hud-rec');
+    if (!rec) return;
+    let sec = 3600 * 2 + Math.floor(Math.random() * 3000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const draw = () => { rec.textContent = `REC ${pad(Math.floor(sec / 3600) % 24)}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`; };
+    draw();
+    if (!reduced) setInterval(() => { sec++; draw(); }, 1000);
+  }
   /* ---------------------------------------------------------
      11. Bandada de pájaros (identidad: fotografía de aves + fin del mundo)
          Una bandada que vuela sola con reglas de "boids", se acerca al cursor
@@ -654,6 +679,7 @@
   initMap();
   initFlock($('#flock'), { seed: 5, homeX: 0.72, homeY: 0.42 });
   initFlock($('#flock-contact'), { seed: 17, count: 14, homeX: 0.5, homeY: 0.8 });
+  initHud();
   initMarquee();
   initTitleScramble();
   initLoader();
