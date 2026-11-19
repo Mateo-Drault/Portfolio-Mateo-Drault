@@ -654,3 +654,97 @@ h3[data-lock], b[data-lock] { width: fit-content; }
   .js .sticker:not(.is-in) { opacity: 1; }
   .js .feat svg { stroke-dashoffset: 0; }
 }
+
+/* ==========================================================
+   Capítulos claros: Horus en lavanda muy clara, Nindō en papel
+   japonés. Las variables de texto se redefinen dentro de cada uno.
+   ========================================================== */
+.chapter { --tx: #141846; --tx2: rgba(20, 24, 70, .72); --rule: rgba(20, 24, 70, .14); --hielo: var(--tx); color: var(--tx); }
+/* Horus vuelve a su estética oscura original */
+.chapter--horus { --tx: #CFF3FF; --tx2: rgba(207, 243, 255, .8); --rule: rgba(194, 161, 91, .45); }
+.chapter--nindo { --a: #F5EFE3; --accent: #C2412D; --oro: #B88A3E; --moss: #5F7A4E; --tx: #26211C; --tx2: rgba(38, 33, 28, .74); --rule: rgba(38, 33, 28, .18); --font-hx: 'Shippori Mincho', 'Cinzel', serif; }
+
+.chapter .scene__sub, .chapter .scene__hint, .chapter .block__lead, .chapter .hx-panel p:not(.kicker),
+.chapter .stat span, .chapter .step p, .chapter .flow__note, .chapter .flows__extra, .chapter .feat p, .chapter .stack { color: var(--tx2); }
+.chapter .stat, .chapter .people li, .chapter .flow { border-top-color: var(--rule); }
+.chapter .steps::before { background: var(--rule); }
+.chapter .scene__title, .chapter .scene__reveal p { text-shadow: none; }
+.chapter .logo-mark { mix-blend-mode: normal; }
+.chapter--nindo .shot { filter: drop-shadow(0 18px 26px rgba(38, 33, 28, .18)); }
+.chapter--nindo .shot:hover, .chapter--nindo .shot:focus-visible { filter: drop-shadow(0 26px 36px rgba(38, 33, 28, .28)); }
+.chapter--horus .scene__title, .chapter--horus .scene__reveal p { text-shadow: 0 0 60px rgba(63, 208, 245, .3); }
+.chapter--horus .logo-mark { mix-blend-mode: screen; }
+.shot__cap { display: none; }
+
+/* Nindō: papel, un sol bermellón, 忍道 en vertical y montañas de tinta */
+.chapter--nindo .chapter__glow { background: radial-gradient(80% 70% at 50% 40%, transparent 55%, rgba(120, 90, 50, .1)), var(--paper); }
+.chapter--nindo { --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.nindo__sun { position: absolute; right: 9vw; top: 13vh; width: clamp(160px, 26vmin, 300px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #E2735A, #C2412D); opacity: .2; animation: sunDrift 18s ease-in-out infinite alternate; }
+@keyframes sunDrift { to { transform: translate(-2vw, 3vh); } }
+.nindo__kanji { position: absolute; left: clamp(.5rem, 3vw, 3rem); top: 12vh; writing-mode: vertical-rl; font-family: 'Shippori Mincho', serif; font-weight: 700; font-size: clamp(5rem, 22vh, 13rem); line-height: 1; color: rgba(38, 33, 28, .055); }
+.inkhills, .peaks { position: absolute; left: 0; right: 0; pointer-events: none; }
+.inkhills { bottom: 0; height: 46vh; }
+.hills__l { position: absolute; left: -2%; right: -2%; bottom: 0; height: 100%; will-change: transform; }
+.hills__l svg { display: block; width: 100%; height: 100%; }
+.petals { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chapter--nindo .scene__media { opacity: .32; mix-blend-mode: multiply; }
+.chapter--nindo .scene__media img { filter: invert(1) grayscale(1) sepia(.35) contrast(1.15); }
+.chapter--nindo .slash__glow { stroke: rgba(194, 65, 45, .5); }
+.chapter--nindo .slash__core { stroke: #1E1A16; stroke-width: 2.5px; }
+.chapter--nindo .scene__flash { mix-blend-mode: multiply; background: radial-gradient(60% 60% at 52% 50%, rgba(194, 65, 45, .45), rgba(194, 65, 45, 0) 70%); }
+.chapter--nindo .scene__reveal p { letter-spacing: .02em; text-transform: none; }
+.chapter--nindo .scene__title { letter-spacing: .04em; }
+.chapter--nindo .h2 { text-transform: none; letter-spacing: .01em; }
+.chapter--nindo .shot__frame { background: #26211C; padding: 3px; }
+.chapter--nindo .tags li { color: var(--moss); border-color: rgba(95, 122, 78, .5); }
+
+/* ==========================================================
+   Animaciones nuevas
+   ========================================================== */
+/* el nombre se desarma en pájaros */
+.namebirds { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
+.hero .ch { translate: var(--fx, 0) var(--fy, 0); scale: var(--fs, 1); rotate: var(--fr, 0deg); }
+
+/* títulos elásticos */
+.el { display: inline-block; transform-origin: 50% 85%; will-change: transform; }
+.el-live .w { overflow: visible; }
+
+/* falla de cámara de seguridad en las capturas de Horus */
+.chapter--horus .shot__inner { position: relative; }
+.chapter--horus .shot__inner::before, .chapter--horus .shot__inner::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: var(--src) center / cover no-repeat; background-blend-mode: multiply; mix-blend-mode: screen; }
+.chapter--horus .shot__inner::before { background-color: #ff2a2a; }
+.chapter--horus .shot__inner::after { background-color: #18e0ff; }
+.shot.glitch .shot__inner img { animation: gl-img .9s steps(1) both; }
+.shot.glitch .shot__inner::before { animation: gl-r .9s steps(1) both; }
+.shot.glitch .shot__inner::after { animation: gl-c .9s steps(1) both; }
+@keyframes gl-img {
+  0% { transform: translateX(-10px); clip-path: inset(10% 0 55% 0); filter: brightness(1.6) contrast(1.4); }
+  12% { transform: translateX(8px); clip-path: inset(48% 0 20% 0); }
+  24% { transform: translateX(-4px); clip-path: inset(0 0 0 0); filter: saturate(1.6); }
+  36% { transform: translateX(14px); clip-path: inset(70% 0 4% 0); filter: none; }
+  48% { transform: translateX(0); clip-path: inset(0 0 0 0); filter: brightness(1.25); }
+  62% { transform: translateX(-3px); filter: none; }
+  100% { transform: none; clip-path: inset(0 0 0 0); filter: none; }
+}
+@keyframes gl-r { 0% { opacity: .85; transform: translate(-12px, 2px); clip-path: inset(20% 0 40% 0); } 24% { opacity: .6; transform: translate(9px, 0); clip-path: inset(55% 0 10% 0); } 48% { opacity: .5; transform: translate(-5px, 0); clip-path: none; } 62%, 100% { opacity: 0; transform: none; } }
+@keyframes gl-c { 0% { opacity: .85; transform: translate(12px, -2px); clip-path: inset(35% 0 30% 0); } 24% { opacity: .6; transform: translate(-9px, 0); clip-path: inset(5% 0 60% 0); } 48% { opacity: .5; transform: translate(5px, 0); clip-path: none; } 62%, 100% { opacity: 0; transform: none; } }
+
+/* Tierra del Fuego: montañas en capas y nieve */
+.north { overflow: hidden; }
+.north__inner { position: relative; z-index: 1; }
+.peaks { top: 0; height: clamp(420px, 78vh, 760px); -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent); mask-image: linear-gradient(to bottom, #000 62%, transparent); }
+.snowfx { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.snow { position: sticky; top: 0; display: block; width: 100%; height: 100vh; }
+
+/* recorrido en el mapa */
+.route-label { z-index: 700; font-family: var(--font-mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); background: rgba(255, 255, 255, .9); border: 0; border-radius: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); padding: .15rem .5rem; }
+.route-label::before { display: none; }
+.route-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid var(--turq-ink); box-sizing: border-box; }
+.mapbird svg { display: block; width: 34px; height: 22px; overflow: visible; }
+.mapbird path { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transform-origin: 50% 60%; animation: flap .32s ease-in-out infinite alternate; }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+.mapbird.landed path { animation: none; transform: scaleY(.45); transition: transform .4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shot.glitch .shot__inner img, .shot.glitch .shot__inner::before, .shot.glitch .shot__inner::after, .mapbird path, .nindo__sun { animation: none; }
+}

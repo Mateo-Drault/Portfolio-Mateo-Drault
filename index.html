@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=DM+Sans:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=DM+Sans:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&family=JetBrains+Mono:wght@400;500&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="css/styles.css">
@@ -56,6 +56,7 @@
     <!-- ================= INICIO ================= -->
     <section class="hero" id="inicio" data-theme="light">
       <canvas class="flock" id="flock" aria-hidden="true"></canvas>
+      <canvas class="namebirds" id="namebirds" aria-hidden="true"></canvas>
 
       <div class="hero__inner container">
         <p class="eyebrow">Portfolio · 2026</p>
@@ -133,7 +134,7 @@
 
       <div class="scene" data-scene>
         <div class="scene__sticky">
-          <figure class="scene__media"><img src="assets/img/horus-app-real.jpg" alt="" width="1600" height="877"></figure>
+          <figure class="scene__media"><img src="assets/img/horus-en-vivo.jpg" alt="" width="1600" height="862"></figure>
           <div class="scene__text">
             <p class="scene__num">01<span>/02</span></p>
             <h2 class="scene__title" id="horus-title" aria-label="Horus AI"><span aria-hidden="true" data-chars>Horus AI</span></h2>
@@ -146,7 +147,7 @@
       <div class="container block overview">
         <div class="hx-panel reveal">
           <div class="hx-panel__frame"><div class="hx-panel__body">
-            <img class="logo-mark" src="assets/img/horus-logo.png" width="1024" height="1024" alt="Logo de Horus AI: un rombo con forma de ojo, en degradé de azul a naranja">
+            <img class="logo-mark" src="assets/img/horus-logo-alpha.png" width="512" height="512" alt="Logo de Horus AI: un rombo con forma de ojo, en degradé de azul a naranja">
             <p class="kicker">El proyecto</p>
             <h3 class="h3" data-split>Cámaras que no solo graban: avisan</h3>
             <p>Horus AI es un sistema de vigilancia que mira video en vivo, decide si algo pasa y avisa. Se conecta a las cámaras que ya existen, analiza cada imagen con inteligencia artificial y manda la alerta al celular, sin cambiar la infraestructura.</p>
@@ -197,21 +198,17 @@
       <div class="container block gallery">
           <header class="block__head reveal"><p class="kicker">La aplicación</p><h3 class="h2" data-lock="título 97 %">Por dentro</h3></header>
           <div class="grid4">
-            <button class="shot wipe" style="--i:0" type="button" data-lock="pantalla 96 %" data-group="horus" data-full="assets/img/horus-app-real.jpg" data-caption="Horus AI — la aplicación en funcionamiento">
-              <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-app-real.jpg" width="1600" height="877" alt="La aplicación de Horus AI en funcionamiento: una grilla de nueve recuadros con el logo en el centro, el menú lateral y los indicadores «En vivo» y «Cargando modelos»"></span></span>
-              <span class="shot__cap">En funcionamiento</span>
+            <button class="shot wipe" style="--i:0" type="button" data-lock="pantalla 96 %" data-group="horus" data-full="assets/img/horus-en-vivo.jpg" data-caption="Horus AI — detectando a una persona en vivo">
+              <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-en-vivo.jpg" width="1600" height="862" alt="La aplicación de Horus AI en vivo: una cámara muestra a Mateo saludando, con un recuadro verde que marca a la persona detectada, junto a la grilla de cámaras con el logo en el centro"></span></span>
             </button>
-            <button class="shot wipe" style="--i:1" type="button" data-group="horus" data-full="assets/img/horus-app-historial.jpg" data-caption="Horus AI — historial de eventos (diseño)">
+            <button class="shot wipe" style="--i:1" type="button" data-group="horus" data-full="assets/img/horus-config.jpg" data-caption="Horus AI — configuración">
+              <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-config.jpg" width="1600" height="881" alt="Panel de configuración de Horus AI: contacto para las notificaciones, alerta en pantalla, aviso por mail y los detectores de incendios, desmayos y agresiones"></span></span>
+            </button>
+            <button class="shot wipe" style="--i:2" type="button" data-group="horus" data-full="assets/img/horus-app-historial.jpg" data-caption="Horus AI — historial de eventos (diseño)">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-app-historial.jpg" width="1440" height="1025" alt="Diseño del panel de historial de Horus AI, con la lista de eventos detectados"></span></span>
-              <span class="shot__cap">Historial</span>
-            </button>
-            <button class="shot wipe" style="--i:2" type="button" data-group="horus" data-full="assets/img/horus-app-config.jpg" data-caption="Horus AI — configuración (diseño)">
-              <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-app-config.jpg" width="1440" height="1024" alt="Diseño del panel de configuración de Horus AI: notificaciones por teléfono, alerta en pantalla y detección de incendios"></span></span>
-              <span class="shot__cap">Configuración</span>
             </button>
             <button class="shot wipe" style="--i:3" type="button" data-group="horus" data-full="assets/img/horus-logo-pantalla.jpg" data-caption="Horus AI — logo">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-logo-pantalla.jpg" width="1440" height="1024" alt="Logo de Horus AI, un rombo con forma de ojo en degradé de azul a naranja, sobre fondo azul oscuro"></span></span>
-              <span class="shot__cap">El logo</span>
             </button>
           </div>
         </div>
@@ -219,10 +216,13 @@
     </section>
 
     <!-- ================= NINDŌ ================= -->
-    <section class="chapter chapter--nindo" id="nindo" data-theme="dark" aria-labelledby="nindo-title">
+    <section class="chapter chapter--nindo" id="nindo" data-theme="light" aria-labelledby="nindo-title">
       <div class="chapter__bg" aria-hidden="true">
         <div class="chapter__glow"></div>
-        <div class="lattice lattice--chapter-a" data-lattice="dark" data-seed="41" data-size="1200" data-speed="-0.14"></div>
+        <span class="nindo__sun"></span>
+        <span class="nindo__kanji">忍道</span>
+        <div class="inkhills" data-hills="ink"></div>
+        <canvas class="petals" id="petals"></canvas>
       </div>
       <div class="edge edge--top" aria-hidden="true"></div>
 
@@ -256,7 +256,7 @@
         <div class="hx-panel reveal">
           <div class="hx-panel__frame"><div class="hx-panel__body">
             <p class="kicker">El proyecto</p>
-            <h3 class="h3" data-split>Un mundo de noche, un abuelo para rescatar</h3>
+            <h3 class="h3" data-split>Acción ninja con cámara de diorama</h3>
             <p>Nindō es un juego de acción ninja con cámara alta, estilo diorama. Kaito, un joven ninja, recorre el mundo de noche, enfrenta a los tres guardianes de los sellos y llega hasta Kokuyō, Señor del Clan Kurokage, para rescatar a su abuelo.</p>
             <p>El combate gira alrededor del parry: leer al enemigo, esperar el momento justo y devolver el golpe.</p>
           </div></div>
@@ -290,19 +290,15 @@
           <div class="grid4">
             <button class="shot wipe" style="--i:0" type="button" data-group="nindo" data-full="assets/img/nindo-menu.jpg" data-caption="Nindō — menú principal">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-menu.jpg" width="1600" height="919" alt="Menú principal de Nindō: una máscara ninja con la banda amarilla y las opciones Continuar, Nueva partida, Opciones y Salir"></span></span>
-              <span class="shot__cap">Menú principal</span>
             </button>
             <button class="shot wipe" style="--i:1" type="button" data-group="nindo" data-full="assets/img/nindo-exploracion.jpg" data-caption="Nindō — exploración">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-exploracion.jpg" width="1600" height="898" alt="Vista desde arriba de Nindō: el protagonista y un enemigo junto a un farol en un claro del bosque"></span></span>
-              <span class="shot__cap">Exploración</span>
             </button>
             <button class="shot wipe" style="--i:2" type="button" data-group="nindo" data-full="assets/img/nindo-combate.jpg" data-caption="Nindō — combate">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-combate.jpg" width="1460" height="768" alt="Combate nocturno en Nindō: el protagonista de espaldas frente a un enemigo con katana"></span></span>
-              <span class="shot__cap">Combate</span>
             </button>
             <button class="shot wipe" style="--i:3" type="button" data-group="nindo" data-full="assets/img/nindo-porton.jpg" data-caption="Nindō — el portón sellado">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-porton.jpg" width="1600" height="801" alt="Un portón de madera sellado con cintas moradas y una luz brillante en el centro"></span></span>
-              <span class="shot__cap">El portón</span>
             </button>
           </div>
         </div>
@@ -324,7 +320,9 @@
 
     <!-- ================= TIERRA DEL FUEGO Y AVES ================= -->
     <section class="north" id="aves" data-theme="light" aria-labelledby="north-title">
-      <div class="container">
+      <div class="peaks" data-hills="snow" aria-hidden="true"></div>
+      <div class="snowfx" aria-hidden="true"><canvas class="snow" id="snow"></canvas></div>
+      <div class="container north__inner">
         <div class="north__top">
           <div class="north__text">
             <p class="eyebrow reveal">De dónde vengo</p>

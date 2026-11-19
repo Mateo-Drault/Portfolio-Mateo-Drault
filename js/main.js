@@ -251,6 +251,8 @@
       l.el.style.transform = `translate3d(0, ${(((r.top + r.height / 2) - vh / 2) * l.speed).toFixed(1)}px, 0)`;
     });
 
+    updateHills(vh);
+
     // escenas de entrada de cada capítulo
     scenes.forEach((s) => {
       const r = s.getBoundingClientRect();
@@ -480,14 +482,50 @@
     L.tooltip({ permanent: true, direction: 'right', offset: [14, 0], className: 'pin-label' })
       .setLatLng(spot).setContent('Tierra del Fuego').addTo(map);
 
+    // recorrido de Buenos Aires a Tierra del Fuego, con un pajarito que vuela y aterriza
+    const ba = [-34.6, -58.4];
+    L.marker(ba, { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<span class="route-dot"></span>', iconSize: [10, 10], iconAnchor: [5, 5] }) }).addTo(map);
+    L.tooltip({ permanent: true, direction: 'right', offset: [8, 0], className: 'route-label' }).setLatLng(ba).setContent('Buenos Aires').addTo(map);
+    const N = 80, arc = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      arc.push([lerp(ba[0], spot[0], t), lerp(ba[1], spot[1], t) - Math.sin(t * Math.PI) * 3.2]);
+    }
+    const line = L.polyline([], { color: '#0E8C7F', weight: 2.5, opacity: 0.9, dashArray: '1 9', lineCap: 'round', interactive: false }).addTo(map);
+    const bird = L.marker(ba, {
+      interactive: false, keyboard: false, zIndexOffset: 1000,
+      icon: L.divIcon({ className: 'mapbird', html: '<svg viewBox="0 0 34 22"><path d="M2 13 Q9 3 17 12 Q25 3 32 13"/></svg>', iconSize: [34, 22], iconAnchor: [17, 24] }),
+    });
+    const land = () => {
+      line.setLatLngs(arc); bird.setLatLng(spot).addTo(map);
+      bird.getElement()?.classList.add('landed');
+    };
+    const fly = () => {
+      bird.addTo(map);
+      const t0 = performance.now(), dur = 3000;
+      const step = (now) => {
+        const t = clamp((now - t0) / dur, 0, 1), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        const f = e * N, k = Math.floor(f), r = f - k;
+        const a = arc[k], b = arc[Math.min(k + 1, N)];
+        const head = [lerp(a[0], b[0], r), lerp(a[1], b[1], r)];
+        line.setLatLngs(arc.slice(0, k + 1).concat([head]));
+        bird.setLatLng(head);
+        if (t < 1) requestAnimationFrame(step);
+        else { land(); setTimeout(() => map.flyTo([-53.9, -67.7], 6, { duration: 2.8, easeLinearity: 0.2 }), 700); }
+      };
+      requestAnimationFrame(step);
+    };
+
     new IntersectionObserver((entries, io) => {
       if (!entries[0].isIntersecting) return;
       io.disconnect();
       map.invalidateSize();
+      const bounds = L.latLngBounds([ba, spot]).pad(0.25);
+      if (reduced) { map.fitBounds(bounds); land(); return; }
       setTimeout(() => {
-        if (reduced) map.setView([-53.9, -67.7], 6);
-        else map.flyTo([-53.9, -67.7], 6, { duration: 3.6, easeLinearity: 0.2 });
-      }, 700);
+        map.once('moveend', fly);
+        map.flyToBounds(bounds, { duration: 1.8 });
+      }, 500);
     }, { threshold: 0.45 }).observe(el);
   }
 
@@ -683,11 +721,261 @@
     });
   }
 
+  /* ---------------------------------------------------------
+     15. Montañas en capas (tinta en Nindō, nieve en Tierra del Fuego)
+     --------------------------------------------------------- */
+  const hills = [];
+  function initHills() {
+    $$('[data-hills]').forEach((el, gi) => {
+      const ink = el.dataset.hills === 'ink';
+      const rnd = mulberry(ink ? 77 : 23);
+      const pal = ink
+        ? [['#d8cfbf', 0.65], ['#b8ab98', 0.5], ['#8a7e6f', 0.4], ['#3f3832', 0.32]]
+        : [['#e1f0f1', 1], ['#c9e4e4', 1], ['#acd6d1', 1], ['#8cc6bf', 1]];
+      const layers = [];
+      pal.forEach(([c, a], i) => {
+        const N = 64, pts = new Array(N + 1);
+        const top = (ink ? 70 : 60) + i * 62;
+        pts[0] = top + rnd() * 70; pts[N] = top + rnd() * 70;
+        let step = N, amp = (ink ? 170 : 190) - i * 28;
+        while (step > 1) {
+          const h = step / 2;
+          for (let k = h; k < N; k += step) pts[k] = (pts[k - h] + pts[k + h]) / 2 + (rnd() - 0.5) * amp;
+          amp *= 0.56; step = h;
+        }
+        let d = `M0 400 L0 ${clamp(pts[0], 8, 392).toFixed(1)}`;
+        for (let k = 1; k <= N; k++) d += ` L${(k * 1600 / N).toFixed(1)} ${clamp(pts[k], 8, 392).toFixed(1)}`;
+        d += ' L1600 400 Z';
+        const id = `hg${gi}${i}`;
+        const grad = ink
+          ? `<stop offset="0" stop-color="${c}" stop-opacity="${a}"/><stop offset=".8" stop-color="${c}" stop-opacity="0"/>`
+          : `<stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="${c}"/><stop offset="1" stop-color="${c}"/>`;
+        const div = document.createElement('div');
+        div.className = 'hills__l';
+        div.innerHTML = `<svg viewBox="0 0 1600 400" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${grad}</linearGradient></defs><path d="${d}" fill="url(#${id})"/></svg>`;
+        el.appendChild(div);
+        layers.push({ el: div, k: (i + 1) / pal.length });
+      });
+      hills.push({ layers, sticky: ink, host: el.closest('section') });
+    });
+  }
+  function updateHills(vh) {
+    hills.forEach((h) => {
+      const r = h.host.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      h.layers.forEach((l) => {
+        const y = h.sticky
+          ? clamp(-r.top / Math.max(1, r.height - vh), 0, 1) * 160 * l.k * l.k  // las de adelante se hunden más
+          : -r.top * (0.32 - l.k * 0.28);                                        // las de atrás quedan rezagadas
+        l.el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------
+     16. Partículas que caen: pétalos en Nindō, nieve en Tierra del Fuego
+     --------------------------------------------------------- */
+  function initFall(canvas, kind) {
+    if (!canvas || reduced) return;
+    const host = canvas.closest('section'), ctx = canvas.getContext('2d');
+    const rnd = mulberry(kind === 'petal' ? 9 : 13);
+    const cols = kind === 'petal' ? ['#F2B8C6', '#EFA7B8', '#F6CCD6', '#E89AAD', '#DDA588'] : null;
+    let W = 0, H = 0, ps = [], raf = 0, last = 0, vis = false;
+    const mk = (init) => kind === 'petal'
+      ? { x: rnd() * W, y: init ? rnd() * H : -20 - rnd() * 80, s: 5 + rnd() * 6, vy: 0.45 + rnd() * 0.55, sw: rnd() * 6.28, sws: 0.012 + rnd() * 0.014, swa: 0.5 + rnd(), rot: rnd() * 6.28, vr: (rnd() - 0.5) * 0.05, fl: rnd() * 6.28, vf: 0.03 + rnd() * 0.04, c: cols[Math.floor(rnd() * cols.length)] }
+      : { x: rnd() * W, y: init ? rnd() * H : -10, s: 1 + rnd() * 2.4, vy: 0.4 + rnd() * 0.8, sw: rnd() * 6.28, sws: 0.01 + rnd() * 0.02, swa: 0.3 + rnd() * 0.6, a: 0.35 + rnd() * 0.45 };
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.clientWidth; H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = kind === 'petal' ? (W < 700 ? 12 : 22) : (W < 700 ? 40 : 80);
+      ps = Array.from({ length: n }, () => mk(true));
+    };
+    const frame = (now) => {
+      const k = last ? Math.min((now - last) / 16.7, 3) : 1; last = now;
+      ctx.clearRect(0, 0, W, H);
+      for (const p of ps) {
+        p.sw += p.sws * k; p.y += p.vy * k; p.x += (Math.sin(p.sw) * p.swa + (kind === 'petal' ? 0.35 : 0.1)) * k;
+        if (p.y > H + 20 || p.x > W + 30) Object.assign(p, mk(false));
+        if (kind === 'petal') {
+          p.rot += p.vr * k; p.fl += p.vf * k;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(Math.cos(p.fl), 1);
+          ctx.globalAlpha = 0.85; ctx.fillStyle = p.c;
+          const s = p.s;
+          ctx.beginPath(); ctx.moveTo(0, -s);
+          ctx.bezierCurveTo(s * 0.95, -s * 0.55, s * 0.6, s * 0.75, 0, s);
+          ctx.bezierCurveTo(-s * 0.6, s * 0.75, -s * 0.95, -s * 0.55, 0, -s);
+          ctx.fill(); ctx.restore();
+        } else {
+          ctx.globalAlpha = p.a; ctx.fillStyle = '#7fb3bb';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.283); ctx.fill();
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const start = () => { if (!raf && vis && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    resize();
+    let rt;
+    new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(resize, 150); }).observe(canvas);
+    new IntersectionObserver(([en]) => { vis = en.isIntersecting; vis ? start() : stop(); }).observe(host);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  }
+
+  /* ---------------------------------------------------------
+     17. El nombre se desarma en pájaros al bajar desde el inicio
+     --------------------------------------------------------- */
+  function initNameBirds() {
+    const canvas = $('#namebirds'), hero = $('.hero'), inner = $('.hero__inner');
+    if (!canvas || reduced) return;
+    const chars = $$('.hero__title .ch'), ctx = canvas.getContext('2d');
+    const rnd = mulberry(31);
+    const birds = chars.flatMap((_, i) => [0, 1].map(() => ({
+      i, dx: 140 + rnd() * 560, dy: -(180 + rnd() * 420), bend: (rnd() - 0.5) * 260, ph: rnd() * 6.28, s: 7 + rnd() * 8, dark: rnd() < 0.4,
+    })));
+    let W = 0, H = 0, origins = [], raf = 0, last = 0, lastP = -1;
+    const measure = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = hero.clientWidth; H = hero.clientHeight;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // posiciones de layout (sin transformaciones), relativas al inicio
+      origins = chars.map((ch) => ({ x: inner.offsetLeft + ch.offsetLeft + ch.offsetWidth / 2, y: inner.offsetTop + ch.offsetTop + ch.offsetHeight * 0.55 }));
+      lastP = -1;
+    };
+    const frame = (now) => {
+      const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016; last = now;
+      raf = requestAnimationFrame(frame);
+      if (!document.documentElement.classList.contains('is-ready')) return;
+      const p = clamp(window.scrollY / (window.innerHeight * 0.75), 0, 1);
+      if (p === 0 && lastP === 0) return;
+      lastP = p;
+      const q = chars.map((ch, i) => {
+        const v = clamp((p - i * 0.035) / 0.45, 0, 1);
+        ch.style.setProperty('--fs', clamp(1 - v * 1.9, 0, 1).toFixed(3));
+        ch.style.setProperty('--fx', `${(v * 26).toFixed(1)}px`);
+        ch.style.setProperty('--fy', `${(-v * 36).toFixed(1)}px`);
+        ch.style.setProperty('--fr', `${(-v * 14).toFixed(1)}deg`);
+        return v;
+      });
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const b of birds) {
+        const v = q[b.i];
+        if (v <= 0.04) continue;
+        const u = (v - 0.04) / 0.96, o = origins[b.i];
+        b.ph += dt * 15;
+        const x = o.x + b.dx * u * u + b.bend * Math.sin(u * Math.PI);
+        const y = o.y + b.dy * u;
+        const s = b.s * (0.35 + 0.65 * Math.min(1, u * 3));
+        const f = Math.sin(b.ph);
+        ctx.globalAlpha = u > 0.8 ? (1 - u) / 0.2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(x - s, y + s * (0.1 - 0.6 * f));
+        ctx.quadraticCurveTo(x - s * 0.45, y + s * (-0.45 - 0.35 * f), x, y);
+        ctx.quadraticCurveTo(x + s * 0.45, y + s * (-0.45 - 0.35 * f), x + s, y + s * (0.1 - 0.6 * f));
+        ctx.lineWidth = Math.max(1.4, s * 0.17);
+        ctx.strokeStyle = b.dark ? '#0B1F2E' : '#0E8C7F';
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    };
+    measure();
+    let rt;
+    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(measure, 150); });
+    document.fonts?.ready.then(measure);
+    new IntersectionObserver(([en]) => {
+      if (en.isIntersecting) { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+      else { cancelAnimationFrame(raf); raf = 0; }
+    }).observe(hero);
+  }
+
+  /* ---------------------------------------------------------
+     18. Títulos elásticos: las letras se estiran hacia el cursor
+     --------------------------------------------------------- */
+  function initElastic() {
+    if (!finePointer || reduced) return;
+    const heads = $$('.h2, .north__title, .contact__title, .birds__title').map((h) => {
+      if (!h.hasAttribute('aria-label')) h.setAttribute('aria-label', h.textContent.trim());
+      const holders = $$('.wi', h);
+      const letters = [];
+      (holders.length ? holders : [h]).forEach((w) => {
+        const txt = w.textContent; w.textContent = '';
+        for (const c of txt) {
+          const s = document.createElement('span'); s.className = 'el'; s.setAttribute('aria-hidden', 'true'); s.textContent = c;
+          w.appendChild(s);
+          letters.push({ el: s, x: 0, y: 0, vx: 0, vy: 0, sy: 1, vs: 0, tx: 0, ty: 0, ts: 1 });
+        }
+      });
+      return { h, letters, vis: false };
+    });
+    const io = new IntersectionObserver((ens) => ens.forEach((en) => { const o = heads.find((x) => x.h === en.target); if (o) o.vis = en.isIntersecting; }));
+    heads.forEach((o) => io.observe(o.h));
+    const ptr = { x: -9999, y: -9999 };
+    let raf = 0;
+    const R = 170;
+    const frame = () => {
+      let moving = false;
+      heads.forEach((o) => {
+        if (!o.vis) return;
+        o.letters.forEach((l) => {
+          const r = l.el.getBoundingClientRect();
+          const cx = r.left + r.width / 2 - l.x, cy = r.top + r.height / 2 - l.y;
+          const dx = ptr.x - cx, dy = ptr.y - cy, d = Math.hypot(dx, dy);
+          if (d < R) {
+            const f = (1 - d / R) ** 2;
+            l.tx = dx * f * 0.28; l.ty = dy * f * 0.28; l.ts = 1 + f * 0.38;
+            if (!o.h.classList.contains('el-live')) o.h.classList.add('el-live');
+          } else { l.tx = 0; l.ty = 0; l.ts = 1; }
+          l.vx = (l.vx + (l.tx - l.x) * 0.16) * 0.74; l.x += l.vx;
+          l.vy = (l.vy + (l.ty - l.y) * 0.16) * 0.74; l.y += l.vy;
+          l.vs = (l.vs + (l.ts - l.sy) * 0.16) * 0.72; l.sy += l.vs;
+          const still = Math.abs(l.vx) + Math.abs(l.vy) + Math.abs(l.vs) < 0.002 && Math.abs(l.x) + Math.abs(l.y) < 0.05 && Math.abs(l.sy - 1) < 0.002;
+          if (still && l.tx === 0 && l.ts === 1) { if (l.el.style.transform) { l.el.style.transform = ''; l.x = l.y = 0; l.sy = 1; } return; }
+          moving = true;
+          l.el.style.transform = `translate(${l.x.toFixed(2)}px, ${l.y.toFixed(2)}px) scale(${(1 - (l.sy - 1) * 0.3).toFixed(3)}, ${l.sy.toFixed(3)})`;
+        });
+      });
+      raf = moving ? requestAnimationFrame(frame) : 0;
+    };
+    window.addEventListener('pointermove', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
+    document.addEventListener('pointerleave', () => { ptr.x = ptr.y = -9999; if (!raf) raf = requestAnimationFrame(frame); });
+  }
+
+  /* ---------------------------------------------------------
+     19. Capturas de Horus: falla de cámara de seguridad
+     --------------------------------------------------------- */
+  function initGlitch() {
+    const shots = $$('.chapter--horus .shot');
+    if (!shots.length || reduced || !('IntersectionObserver' in window)) return;
+    shots.forEach((s) => { const img = $('img', s); $('.shot__inner', s).style.setProperty('--src', `url("${img.src}")`); });
+    const fire = (s) => { s.classList.remove('glitch'); void s.offsetWidth; s.classList.add('glitch'); setTimeout(() => s.classList.remove('glitch'), 950); };
+    const io = new IntersectionObserver((ens) => ens.forEach((en) => {
+      if (!en.isIntersecting) return;
+      io.unobserve(en.target);
+      setTimeout(() => fire(en.target), 500 + (parseInt(en.target.style.getPropertyValue('--i'), 10) || 0) * 160);
+    }), { threshold: 0.35 });
+    shots.forEach((s) => io.observe(s));
+    const loop = () => {   // de vez en cuando la señal se corta en alguna
+      const vis = shots.filter((s) => { const r = s.getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 0; });
+      if (vis.length && !document.hidden) fire(vis[Math.floor(Math.random() * vis.length)]);
+      setTimeout(loop, 4000 + Math.random() * 4000);
+    };
+    setTimeout(loop, 7000);
+  }
+
   const year = $('#year');
   if (year) year.textContent = new Date().getFullYear();
 
   splitChars();
   splitWords();
+  initElastic();
+  initHills();
+  initFall($('#petals'), 'petal');
+  initFall($('#snow'), 'snow');
+  initNameBirds();
+  initGlitch();
   initLattices();
   initHexGrid();
   initAnchors();
