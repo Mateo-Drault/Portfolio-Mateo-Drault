@@ -575,3 +575,82 @@ h3[data-lock], b[data-lock] { width: fit-content; }
 [data-lock].is-in::before { opacity: 1; transform: none; }
 @media (max-width: 720px) { .hud__txt, .hud__rec { display: none; } .hud__c { width: 18px; height: 18px; } }
 @media (prefers-reduced-motion: reduce) { .hud__scan { display: none; } [data-lock]::after, [data-lock]::before { opacity: 1; transform: none; transition: none; } }
+
+/* ==========================================================
+   Ajustes: corte más corto, galerías parejas, partes legibles,
+   pájaros como stickers y visor de la cámara
+   ========================================================== */
+.scene--slash { height: 170vh; }
+
+/* galería pareja (2 × 2) que aparece de abajo hacia arriba */
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2vw, 1.6rem); }
+.grid4 .shot, .grid4 .shot:nth-child(n) { height: auto; aspect-ratio: 16 / 10; margin-top: 0; transform: none; }
+.js .wipe .shot__frame { clip-path: inset(100% 0 0 0 round 16px); transition: clip-path 1.1s var(--ease); transition-delay: calc(var(--i, 0) * 120ms); }
+.js .wipe.is-in .shot__frame { clip-path: inset(0 0 0 0 round 16px); }
+.wipe .shot__inner img { transform: scale(1.15); transition: transform 1.6s var(--ease); transition-delay: calc(var(--i, 0) * 120ms); }
+.wipe.is-in .shot__inner img { transform: scale(1); }
+.wipe.is-in:hover .shot__inner img { transform: scale(1.05); }
+.js .wipe .shot__cap { opacity: 0; transition: opacity .5s .7s; }
+.wipe.is-in .shot__cap { opacity: 1; }
+
+/* Horus: cada modelo como un flujo de pasos */
+.flows { display: grid; gap: clamp(1.8rem, 3vw, 2.6rem); }
+.flow { padding-top: 1.6rem; border-top: 1px solid rgba(194, 161, 91, .35); }
+.flow__head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.3rem; }
+.flow__n { font-family: var(--font-mono); font-size: .8rem; letter-spacing: .16em; color: var(--accent); }
+.flow__head h4 { margin: 0; font-family: var(--font-hx); font-weight: 500; font-size: clamp(1.4rem, 3vw, 2.2rem); letter-spacing: .03em; color: var(--hielo); }
+.flow__steps { display: flex; flex-wrap: wrap; align-items: center; row-gap: .8rem; }
+.flow__steps li { position: relative; padding: .55rem 1rem; border: 1px solid rgba(247, 147, 30, .55); border-radius: 999px; background: rgba(247, 147, 30, .06); font-family: var(--font-mono); font-size: .78rem; letter-spacing: .06em; color: var(--hielo); white-space: nowrap; }
+.flow__steps li + li { margin-left: 2.8rem; }
+.flow__steps li + li::before { content: ""; position: absolute; right: 100%; top: 50%; width: 2.8rem; height: 1px; background: rgba(247, 147, 30, .45); }
+.flow__steps li + li::after { content: ""; position: absolute; right: 100%; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: travel 1.8s linear infinite; }
+.flow__steps li:nth-child(3)::after { animation-delay: .35s; }
+.flow__steps li:nth-child(4)::after { animation-delay: .7s; }
+.flow__steps li:nth-child(5)::after { animation-delay: 1.05s; }
+@keyframes travel { 0% { transform: translateX(calc(-2.8rem + 6px)); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+.flow__steps .flow__out { border-color: var(--accent); background: var(--accent); color: var(--abismo); font-weight: 500; animation: outPulse 2.4s ease-in-out infinite; }
+@keyframes outPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(247, 147, 30, .45); } 50% { box-shadow: 0 0 0 8px rgba(247, 147, 30, 0); } }
+.flow__note { margin-top: 1.1rem; font-size: .98rem; color: rgba(207, 243, 255, .76); }
+.flow__note b { font-weight: 500; color: var(--accent); }
+.flows__extra { max-width: 62ch; color: rgba(207, 243, 255, .7); }
+
+/* Nindō: partes con ícono que se dibuja y una frase corta */
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(2.2rem, 4vw, 3.4rem) clamp(1.6rem, 3vw, 2.6rem); }
+.feat svg { width: 36px; height: 36px; fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.js .feat svg { stroke-dasharray: 130; stroke-dashoffset: 130; transition: stroke-dashoffset 1.6s var(--ease); transition-delay: calc(var(--i, 0) * 120ms + .25s); }
+.js .feat.is-in svg { stroke-dashoffset: 0; }
+.feat h4 { margin: 1rem 0 .4rem; font-family: var(--font-hx); font-weight: 500; font-size: 1.3rem; letter-spacing: .03em; color: var(--hielo); }
+.feat p { max-width: 30ch; color: rgba(207, 243, 255, .8); }
+
+/* Aves: el visor ya no tapa la cara; las esquinas se cierran como un enfoque */
+.vf i { transition: transform .9s var(--ease) .4s; }
+.vf__tl { transform: translate(-18px, -18px); }
+.vf__tr { transform: translate(18px, -18px); }
+.vf__bl { transform: translate(-18px, 18px); }
+.vf__br { transform: translate(18px, 18px); }
+.shooter.is-in .vf i { transform: none; }
+.vf__hud::before { content: "●"; margin-right: .35em; color: #6CFF8A; opacity: 0; transition: opacity .3s 1.3s; }
+.shooter.is-in .vf__hud::before { opacity: 1; }
+
+/* pájaros como stickers que se pegan al bajar */
+.bird.sticker { margin-bottom: 1.3rem; border: 6px solid #fff; border-radius: 16px; background: #fff; overflow: hidden; box-shadow: 0 12px 26px -10px rgba(20, 60, 70, .45), 0 2px 4px rgba(0, 0, 0, .08); transform: rotate(var(--rot, 0deg)); transition: transform .4s var(--ease), box-shadow .4s; }
+.bird.sticker img { border-radius: 10px; }
+.bird.sticker::after { display: none; }
+.js .sticker:not(.is-in) { opacity: 0; }
+.sticker.is-in { animation: stick .7s cubic-bezier(.2, 1.3, .35, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes stick { from { opacity: 0; transform: scale(1.45) rotate(calc(var(--rot, 0deg) + 12deg)); box-shadow: 0 40px 50px -10px rgba(20, 60, 70, .3); } to { opacity: 1; transform: rotate(var(--rot, 0deg)); } }
+.bird.sticker:hover, .bird.sticker:focus-visible { z-index: 2; transform: rotate(0deg) scale(1.04); box-shadow: 0 22px 36px -12px rgba(20, 60, 70, .5); }
+
+@media (max-width: 980px) { .feats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) {
+  .grid4, .feats { grid-template-columns: 1fr; }
+  .flow__steps { flex-direction: column; align-items: flex-start; }
+  .flow__steps li + li { margin-left: 0; margin-top: 1.2rem; }
+  .flow__steps li + li::before { right: auto; left: 1.4rem; top: -1.2rem; width: 1px; height: 1.2rem; }
+  .flow__steps li + li::after { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .wipe .shot__frame { clip-path: inset(0 0 0 0 round 16px); }
+  .js .sticker:not(.is-in) { opacity: 1; }
+  .js .feat svg { stroke-dashoffset: 0; }
+}

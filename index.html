@@ -28,7 +28,6 @@
   </div>
   <a class="skip" href="#sobre-mi">Saltar al contenido</a>
   <div class="progress" id="progress" aria-hidden="true"></div>
-  <div class="cursor" id="cursor" aria-hidden="true"></div>
 
   <header class="nav" id="nav">
     <a class="nav__brand" href="#inicio" aria-label="Mateo Drault, ir al inicio">
@@ -179,44 +178,43 @@
           <h3 class="h2" data-split data-lock="título 98 %">Los modelos de IA</h3>
           <p class="block__lead">Me encargué de la inteligencia artificial: los dos detectores que reconocen caídas y agresiones.</p>
         </header>
-        <ol class="systems">
-          <li class="sys"><span class="sys__n">01</span><h4 class="sys__t">Detector de caídas</h4><p class="sys__d">Recorta a cada persona, estima su pose de 33 puntos con MediaPipe y clasifica 32 cuadros con una red ST-GCN. Encima, reglas: visibilidad mínima, persistencia, pico de velocidad y pérdida de verticalidad. Hay un buffer por persona, así que funciona con varias a la vez.</p></li>
-          <li class="sys"><span class="sys__n">02</span><h4 class="sys__t">Detector de agresiones</h4><p class="sys__d">No usa esqueleto, porque una pelea ocurre entre varias personas y la pose se rompe con multitud. Clasifica el clip entero con una red 3D (MC3-18) preentrenada en Kinetics-400 y ajustada con RWF-2000, 2.000 clips de video. Está pensado para correr solo cuando hay dos o más personas en cuadro.</p></li>
-          <li class="sys"><span class="sys__n">03</span><h4 class="sys__t">Evaluación cuidadosa</h4><p class="sys__d">Medí los modelos para no engañarme: en caídas, con validación cruzada dejando grupos enteros afuera (89 % de precisión balanceada sobre 1.038 secuencias y 17 grupos), y en agresiones, con un conjunto de validación aparte (alrededor de 89 %).</p></li>
-          <li class="sys"><span class="sys__n">04</span><h4 class="sys__t">Integración con el sistema</h4><p class="sys__d">Los detectores se enchufan al resto de Horus: usan el tracker de personas del sistema en lugar de correr su propio detector, y entregan observaciones a la etapa de decisión, que es la que arma la alerta.</p></li></ol>
-
+        <div class="flows">
+          <article class="flow reveal" style="--i:0">
+            <header class="flow__head"><span class="flow__n">01</span><h4>Detector de caídas</h4></header>
+            <ol class="flow__steps"><li>Persona</li><li>Pose · 33 puntos</li><li>ST-GCN · 32 cuadros</li><li>Reglas</li><li class="flow__out">¿Caída?</li></ol>
+            <p class="flow__note">Funciona con varias personas a la vez · <b>89 %</b> de precisión balanceada</p>
+          </article>
+          <article class="flow reveal" style="--i:1">
+            <header class="flow__head"><span class="flow__n">02</span><h4>Detector de agresiones</h4></header>
+            <ol class="flow__steps"><li>Clip de video</li><li>Red 3D · MC3-18</li><li>Entrenada con 2.000 clips</li><li class="flow__out">¿Pelea?</li></ol>
+            <p class="flow__note">Corre solo con dos o más personas en cuadro · <b>~89 %</b> en validación</p>
+          </article>
+          <p class="flows__extra reveal">Los dos usan el seguimiento de personas de Horus y le pasan lo que ven a la etapa de decisión, que es la que arma la alerta.</p>
+        </div>
         <p class="stack reveal"><span>El sistema completo:</span> modelos en Python y PyTorch · backend en FastAPI · panel de escritorio con React, Vite y Tauri.</p>
       </div>
 
-      <div class="hscroll" data-hscroll aria-label="Capturas de Horus AI">
-        <div class="hscroll__sticky">
-          <header class="hscroll__head container"><p class="kicker">La aplicación</p><h3 class="h2" data-lock="título 97 %">Por dentro</h3></header>
-          <div class="hscroll__track">
-            <button class="shot" type="button" style="--ar:1600/877" data-lock="pantalla 96 %" data-group="horus" data-full="assets/img/horus-app-real.jpg" data-caption="Horus AI — la aplicación en funcionamiento">
+      <div class="container block gallery">
+          <header class="block__head reveal"><p class="kicker">La aplicación</p><h3 class="h2" data-lock="título 97 %">Por dentro</h3></header>
+          <div class="grid4">
+            <button class="shot wipe" style="--i:0" type="button" data-lock="pantalla 96 %" data-group="horus" data-full="assets/img/horus-app-real.jpg" data-caption="Horus AI — la aplicación en funcionamiento">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-app-real.jpg" width="1600" height="877" alt="La aplicación de Horus AI en funcionamiento: una grilla de nueve recuadros con el logo en el centro, el menú lateral y los indicadores «En vivo» y «Cargando modelos»"></span></span>
               <span class="shot__cap">En funcionamiento</span>
             </button>
-            <button class="shot" type="button" style="--ar:1440/1025" data-group="horus" data-full="assets/img/horus-app-historial.jpg" data-caption="Horus AI — historial de eventos (diseño)">
+            <button class="shot wipe" style="--i:1" type="button" data-group="horus" data-full="assets/img/horus-app-historial.jpg" data-caption="Horus AI — historial de eventos (diseño)">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-app-historial.jpg" width="1440" height="1025" alt="Diseño del panel de historial de Horus AI, con la lista de eventos detectados"></span></span>
               <span class="shot__cap">Historial</span>
             </button>
-            <button class="shot" type="button" style="--ar:1440/1024" data-group="horus" data-full="assets/img/horus-app-config.jpg" data-caption="Horus AI — configuración (diseño)">
+            <button class="shot wipe" style="--i:2" type="button" data-group="horus" data-full="assets/img/horus-app-config.jpg" data-caption="Horus AI — configuración (diseño)">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-app-config.jpg" width="1440" height="1024" alt="Diseño del panel de configuración de Horus AI: notificaciones por teléfono, alerta en pantalla y detección de incendios"></span></span>
               <span class="shot__cap">Configuración</span>
             </button>
-            <button class="shot" type="button" style="--ar:896/1344" data-group="horus" data-full="assets/img/horus-arquitectura.png" data-caption="Horus AI — arquitectura del sistema">
-              <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-arquitectura.png" width="896" height="1344" alt="Diagrama de la arquitectura de Horus AI: cámaras, preproceso, backbone ResNet-50 con FPN, cabezas de pose, segmentación, objetos y reidentificación, tracking, fusión y decisión, alerta, y etapas asíncronas de verificación, evidencia y revisión"></span></span>
-              <span class="shot__cap">Arquitectura</span>
-            </button>
-            <button class="shot" type="button" style="--ar:1440/1024" data-group="horus" data-full="assets/img/horus-logo-pantalla.jpg" data-caption="Horus AI — logo">
+            <button class="shot wipe" style="--i:3" type="button" data-group="horus" data-full="assets/img/horus-logo-pantalla.jpg" data-caption="Horus AI — logo">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/horus-logo-pantalla.jpg" width="1440" height="1024" alt="Logo de Horus AI, un rombo con forma de ojo en degradé de azul a naranja, sobre fondo azul oscuro"></span></span>
               <span class="shot__cap">El logo</span>
             </button>
           </div>
-          <div class="hscroll__bar" aria-hidden="true"><span></span></div>
         </div>
-      </div>
-
       <div class="chapter__end container"></div>
     </section>
 
@@ -230,7 +228,7 @@
 
       <div class="scene scene--slash" data-scene>
         <div class="scene__sticky">
-          <div class="scene__reveal" aria-hidden="true"><p>Un mundo de noche.<br>Un abuelo para rescatar.</p></div>
+          <div class="scene__reveal" aria-hidden="true"><p>Un videojuego<br>sobre ninjas.</p></div>
           <div class="scene__layer scene__layer--a">
             <figure class="scene__media"><img src="assets/img/nindo-menu.jpg" alt="" width="1600" height="919"></figure>
             <div class="scene__text">
@@ -277,40 +275,37 @@
           <h3 class="h2" data-split>La programación del juego</h3>
           <p class="block__lead">Me encargué de programar el juego, tarea que dividí con Felipe Doval. Estas son las partes más grandes.</p>
         </header>
-        <ol class="systems">
-          <li class="sys"><span class="sys__n">01</span><h4 class="sys__t">Combate y parry</h4><p class="sys__d">Combos, parry con ventana de tiempo, remates y detención de imagen al golpear. Un director de combate reparte los turnos de ataque para que no peguen todos a la vez y el parry siga siendo legible.</p></li>
-          <li class="sys"><span class="sys__n">02</span><h4 class="sys__t">Jefes con actos</h4><p class="sys__d">Cuatro jefes con patrones propios. Kokuyō cambia de comportamiento en tres actos: su sombra golpea antes que el cuerpo, la sombra se suelta y pelean de a dos, y en el eclipse la luz solo vuelve con cada parry.</p></li>
-          <li class="sys"><span class="sys__n">03</span><h4 class="sys__t">Cámara</h4><p class="sys__d">Cámara alta tipo diorama con capas de sensación de juego: encuadre de combate, planos cinemáticos, temblor por trauma y objetos que se disuelven cuando tapan al personaje.</p></li>
-          <li class="sys"><span class="sys__n">04</span><h4 class="sys__t">Mundo y rendimiento</h4><p class="sys__d">El mundo se arma al iniciar desde modelos exportados de Blender: terreno, props, marcadores y NavMesh. Un sistema de zonas apaga lo que no se ve para sostener los cuadros por segundo.</p></li>
-          <li class="sys"><span class="sys__n">05</span><h4 class="sys__t">Historia, guardado y mapa</h4><p class="sys__d">Un director de historia (prólogo, santuarios, sellos y final), guardado con puntos de control y un mapa en forma de pergamino cuya niebla se despeja a medida que se explora.</p></li>
-          <li class="sys"><span class="sys__n">06</span><h4 class="sys__t">Interfaz, música y efectos</h4><p class="sys__d">HUD, controles reasignables, música por fases que acompaña el combate y efectos como la bandana que alumbra, el humo de incienso y el eclipse.</p></li></ol>
+        <ul class="feats">
+          <li class="feat reveal" style="--i:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L15 9 M13 7 L17 3 H21 V7 L17 11 M6 14 L10 18 M3 21 L5 19"/></svg><h4>Combate y parry</h4><p>Combos, parry en el momento justo y remates. Los enemigos atacan por turnos.</p></li>
+          <li class="feat reveal" style="--i:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 L5 8 L10 13 L12 6 L14 13 L19 8 L21 18 Z"/></svg><h4>Jefes con actos</h4><p>Cuatro jefes. Kokuyō cambia en tres actos: la sombra, el dúo y el eclipse.</p></li>
+          <li class="feat reveal" style="--i:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 H8 L10 5 H14 L16 8 H21 V19 H3 Z M12 16 A3.5 3.5 0 1 0 12 9 A3.5 3.5 0 1 0 12 16"/></svg><h4>Cámara</h4><p>Vista tipo diorama, planos de cine y temblores cuando pegás.</p></li>
+          <li class="feat reveal" style="--i:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 L9 8 L13 14 L16 10 L22 20 Z"/></svg><h4>Mundo y rendimiento</h4><p>El mundo se arma desde Blender y apaga lo que no se ve.</p></li>
+          <li class="feat reveal" style="--i:4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20 Z M9 4 V18 M15 6 V20"/></svg><h4>Historia y mapa</h4><p>Prólogo, santuarios, guardado y un mapa con niebla que se despeja.</p></li>
+          <li class="feat reveal" style="--i:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18 V5 L20 3 V16 M9 18 A3 3 0 1 1 3 18 A3 3 0 1 1 9 18 M20 16 A3 3 0 1 1 14 16 A3 3 0 1 1 20 16"/></svg><h4>Interfaz y música</h4><p>HUD, controles reasignables y música que cambia con el combate.</p></li>
+        </ul>
       </div>
 
-      <div class="hscroll" data-hscroll aria-label="Capturas de Nindō">
-        <div class="hscroll__sticky">
-          <header class="hscroll__head container"><p class="kicker">Capturas</p><h3 class="h2">Así se ve</h3></header>
-          <div class="hscroll__track">
-            <button class="shot" type="button" style="--ar:1600/919" data-group="nindo" data-full="assets/img/nindo-menu.jpg" data-caption="Nindō — menú principal">
+      <div class="container block gallery">
+          <header class="block__head reveal"><p class="kicker">Capturas</p><h3 class="h2">Así se ve</h3></header>
+          <div class="grid4">
+            <button class="shot wipe" style="--i:0" type="button" data-group="nindo" data-full="assets/img/nindo-menu.jpg" data-caption="Nindō — menú principal">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-menu.jpg" width="1600" height="919" alt="Menú principal de Nindō: una máscara ninja con la banda amarilla y las opciones Continuar, Nueva partida, Opciones y Salir"></span></span>
               <span class="shot__cap">Menú principal</span>
             </button>
-            <button class="shot" type="button" style="--ar:1600/898" data-group="nindo" data-full="assets/img/nindo-exploracion.jpg" data-caption="Nindō — exploración">
+            <button class="shot wipe" style="--i:1" type="button" data-group="nindo" data-full="assets/img/nindo-exploracion.jpg" data-caption="Nindō — exploración">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-exploracion.jpg" width="1600" height="898" alt="Vista desde arriba de Nindō: el protagonista y un enemigo junto a un farol en un claro del bosque"></span></span>
               <span class="shot__cap">Exploración</span>
             </button>
-            <button class="shot" type="button" style="--ar:1460/768" data-group="nindo" data-full="assets/img/nindo-combate.jpg" data-caption="Nindō — combate">
+            <button class="shot wipe" style="--i:2" type="button" data-group="nindo" data-full="assets/img/nindo-combate.jpg" data-caption="Nindō — combate">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-combate.jpg" width="1460" height="768" alt="Combate nocturno en Nindō: el protagonista de espaldas frente a un enemigo con katana"></span></span>
               <span class="shot__cap">Combate</span>
             </button>
-            <button class="shot" type="button" style="--ar:1600/801" data-group="nindo" data-full="assets/img/nindo-porton.jpg" data-caption="Nindō — el portón sellado">
+            <button class="shot wipe" style="--i:3" type="button" data-group="nindo" data-full="assets/img/nindo-porton.jpg" data-caption="Nindō — el portón sellado">
               <span class="shot__frame"><span class="shot__inner"><img src="assets/img/nindo-porton.jpg" width="1600" height="801" alt="Un portón de madera sellado con cintas moradas y una luz brillante en el centro"></span></span>
               <span class="shot__cap">El portón</span>
             </button>
           </div>
-          <div class="hscroll__bar" aria-hidden="true"><span></span></div>
         </div>
-      </div>
-
       <div class="container block team">
         <header class="block__head reveal">
           <p class="kicker">El equipo</p>
@@ -357,7 +352,7 @@
           <header class="birds__head">
             <figure class="shooter reveal" data-shooter>
               <span class="shooter__img"><img src="assets/img/mateo-camara.jpg" width="675" height="900" loading="lazy" alt="Mateo Drault mirando a cámara desde abajo, con una campera negra, una bufanda a cuadros y una cámara Sony colgada del cuello"></span>
-              <span class="vf" aria-hidden="true"><i class="vf__tl"></i><i class="vf__tr"></i><i class="vf__bl"></i><i class="vf__br"></i><b class="vf__focus"></b><em class="vf__hud">AF-S · 1/500 · F5.6</em></span>
+              <span class="vf" aria-hidden="true"><i class="vf__tl"></i><i class="vf__tr"></i><i class="vf__bl"></i><i class="vf__br"></i><em class="vf__hud">AF-S · 1/500 · F5.6</em></span>
               <span class="shooter__flash" aria-hidden="true"></span>
               <figcaption>Yo, con la cámara</figcaption>
             </figure>
@@ -367,16 +362,17 @@
               <a class="btn btn--turq reveal" href="https://www.instagram.com/mateodrault_/" target="_blank" rel="noopener" data-magnetic>Seguime en Instagram · @mateodrault_ <span aria-hidden="true">↗</span></a>
             </div>
           </header><div class="birds__grid">
-            <button class="bird reveal" type="button" style="--i:0" data-group="aves" data-full="assets/img/aves/ave-01.jpg" data-caption="Búho gris en el hueco de un tronco"><img src="assets/img/aves/ave-01.jpg" width="640" height="640" loading="lazy" alt="Búho gris asomado en el hueco de un tronco"></button>
-            <button class="bird reveal" type="button" style="--i:1" data-group="aves" data-full="assets/img/aves/ave-02.jpg" data-caption="Ave de pecho amarillo y ceja blanca"><img src="assets/img/aves/ave-02.jpg" width="640" height="640" loading="lazy" alt="Ave de pecho amarillo, cabeza negra y ceja blanca, posada entre el follaje"></button>
-            <button class="bird reveal" type="button" style="--i:2" data-group="aves" data-full="assets/img/aves/ave-03.jpg" data-caption="Ave amarilla y negra contra el cielo"><img src="assets/img/aves/ave-03.jpg" width="640" height="640" loading="lazy" alt="Ave amarilla y negra posada en una rama contra el cielo azul"></button>
-            <button class="bird reveal" type="button" style="--i:3" data-group="aves" data-full="assets/img/aves/ave-04.jpg" data-caption="Dos aves rapaces entre las ramas"><img src="assets/img/aves/ave-04.jpg" width="640" height="640" loading="lazy" alt="Dos aves rapaces juntas entre las ramas"></button>
-            <button class="bird reveal" type="button" style="--i:4" data-group="aves" data-full="assets/img/aves/ave-05.jpg" data-caption="Ave con un fruto en el pico"><img src="assets/img/aves/ave-05.jpg" width="640" height="640" loading="lazy" alt="Ave con un fruto en el pico, entre ramas con bolitas verdes"></button>
-            <button class="bird reveal" type="button" style="--i:5" data-group="aves" data-full="assets/img/aves/ave-06.jpg" data-caption="Ave de cresta negra y vientre amarillo"><img src="assets/img/aves/ave-06.jpg" width="640" height="527" loading="lazy" alt="Ave de cresta negra y vientre amarillo sobre una rama"></button>
-            <button class="bird reveal" type="button" style="--i:6" data-group="aves" data-full="assets/img/aves/ave-07.jpg" data-caption="Ave de cara negra y pecho color arena"><img src="assets/img/aves/ave-07.jpg" width="640" height="640" loading="lazy" alt="Ave de cara negra con una franja clara y pecho color arena, en una rama"></button>
-            <button class="bird reveal" type="button" style="--i:7" data-group="aves" data-full="assets/img/aves/ave-08.jpg" data-caption="Colibrí en una rama fina"><img src="assets/img/aves/ave-08.jpg" width="640" height="360" loading="lazy" alt="Colibrí verde posado en una rama fina"></button>
-            <button class="bird reveal" type="button" style="--i:8" data-group="aves" data-full="assets/img/aves/ave-09.jpg" data-caption="Ave rapaz en un poste"><img src="assets/img/aves/ave-09.jpg" width="640" height="480" loading="lazy" alt="Ave rapaz posada en un poste de alambrado, con vacas de fondo"></button>
-            <button class="bird reveal" type="button" style="--i:9" data-group="aves" data-full="assets/img/aves/ave-10.jpg" data-caption="Pajarito gris en una rama de sauce"><img src="assets/img/aves/ave-10.jpg" width="640" height="640" loading="lazy" alt="Pajarito gris claro posado en una rama de sauce"></button>
+            <button class="bird sticker" type="button" style="--i:0; --rot:-4deg" data-group="aves" data-full="assets/img/aves/ave-01.jpg" data-caption="Búho gris en el hueco de un tronco"><img src="assets/img/aves/ave-01.jpg" width="640" height="640" loading="lazy" alt="Búho gris asomado en el hueco de un tronco"></button>
+            <button class="bird sticker" type="button" style="--i:1; --rot:3deg" data-group="aves" data-full="assets/img/aves/ave-02.jpg" data-caption="Ave de pecho amarillo y ceja blanca"><img src="assets/img/aves/ave-02.jpg" width="640" height="640" loading="lazy" alt="Ave de pecho amarillo, cabeza negra y ceja blanca, posada entre el follaje"></button>
+            <button class="bird sticker" type="button" style="--i:2; --rot:-2deg" data-group="aves" data-full="assets/img/aves/ave-03.jpg" data-caption="Ave amarilla y negra contra el cielo"><img src="assets/img/aves/ave-03.jpg" width="640" height="640" loading="lazy" alt="Ave amarilla y negra posada en una rama contra el cielo azul"></button>
+            <button class="bird sticker" type="button" style="--i:3; --rot:5deg" data-group="aves" data-full="assets/img/aves/ave-04.jpg" data-caption="Dos aves rapaces entre las ramas"><img src="assets/img/aves/ave-04.jpg" width="640" height="640" loading="lazy" alt="Dos aves rapaces juntas entre las ramas"></button>
+            <button class="bird sticker" type="button" style="--i:4; --rot:-5deg" data-group="aves" data-full="assets/img/aves/ave-05.jpg" data-caption="Ave con un fruto en el pico"><img src="assets/img/aves/ave-05.jpg" width="640" height="640" loading="lazy" alt="Ave con un fruto en el pico, entre ramas con bolitas verdes"></button>
+            <button class="bird sticker" type="button" style="--i:5; --rot:2deg" data-group="aves" data-full="assets/img/aves/ave-06.jpg" data-caption="Ave de cresta negra y vientre amarillo"><img src="assets/img/aves/ave-06.jpg" width="640" height="527" loading="lazy" alt="Ave de cresta negra y vientre amarillo sobre una rama"></button>
+            <button class="bird sticker" type="button" style="--i:6; --rot:-3deg" data-group="aves" data-full="assets/img/aves/ave-07.jpg" data-caption="Ave de cara negra y pecho color arena"><img src="assets/img/aves/ave-07.jpg" width="640" height="640" loading="lazy" alt="Ave de cara negra con una franja clara y pecho color arena, en una rama"></button>
+            <button class="bird sticker" type="button" style="--i:7; --rot:4deg" data-group="aves" data-full="assets/img/aves/ave-08.jpg" data-caption="Colibrí en una rama fina"><img src="assets/img/aves/ave-08.jpg" width="640" height="360" loading="lazy" alt="Colibrí verde posado en una rama fina"></button>
+            <button class="bird sticker" type="button" style="--i:8; --rot:-1deg" data-group="aves" data-full="assets/img/aves/ave-09.jpg" data-caption="Ave rapaz en un poste"><img src="assets/img/aves/ave-09.jpg" width="640" height="480" loading="lazy" alt="Ave rapaz posada en un poste de alambrado, con vacas de fondo"></button>
+            <button class="bird sticker" type="button" style="--i:9; --rot:3deg" data-group="aves" data-full="assets/img/aves/ave-10.jpg" data-caption="Pajarito gris en una rama de sauce"><img src="assets/img/aves/ave-10.jpg" width="640" height="640" loading="lazy" alt="Pajarito gris claro posado en una rama de sauce"></button>
+            <button class="bird sticker" type="button" style="--i:10; --rot:-4deg" data-group="aves" data-full="assets/img/aves/ave-11.jpg" data-caption="Ave oscura entre las ramas"><img src="assets/img/aves/ave-11.jpg" width="640" height="640" loading="lazy" alt="Ave oscura de pico claro posada entre ramas"></button>
           </div>
         </div>
       </div>

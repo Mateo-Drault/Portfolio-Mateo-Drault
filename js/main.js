@@ -241,7 +241,7 @@
     const dark = theme === 'dark';
     nav.classList.toggle('is-dark', dark);
     rail.classList.toggle('is-dark', dark);
-    cursor.classList.toggle('is-dark', dark);
+    if (cursor) cursor.classList.toggle('is-dark', dark);
     railLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${activeId}`));
 
     // parallax de las telarañas
@@ -258,10 +258,11 @@
       const sp = clamp(-r.top / (r.height - vh), 0, 1);
       s.style.setProperty('--p', sp.toFixed(4));
       if (s.classList.contains('scene--slash')) {            // corte de katana
-        const cut = clamp((sp - 0.4) / 0.42, 0, 1);
-        s.style.setProperty('--draw', clamp((sp - 0.24) / 0.12, 0, 1).toFixed(3));
+        // rápido: el tajo se dibuja casi enseguida y las mitades se separan en poco scroll
+        const cut = clamp((sp - 0.16) / 0.26, 0, 1);
+        s.style.setProperty('--draw', clamp((sp - 0.06) / 0.06, 0, 1).toFixed(3));
         s.style.setProperty('--cut', (cut * cut * (3 - 2 * cut)).toFixed(3));
-        s.style.setProperty('--flash', (Math.max(0, 1 - Math.abs(sp - 0.385) / 0.03) * 0.85).toFixed(3));
+        s.style.setProperty('--flash', (Math.max(0, 1 - Math.abs(sp - 0.135) / 0.03) * 0.85).toFixed(3));
       }
     });
 
@@ -324,7 +325,7 @@
   }
   let startHero = () => {};
   function initReveal() {
-    const targets = $$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar, [data-lock]');
+    const targets = $$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar, [data-lock], .wipe, .sticker');
     const counters = $$('[data-count]');
     if (reduced || !('IntersectionObserver' in window)) {
       targets.forEach((el) => el.classList.add('is-in'));
@@ -352,6 +353,25 @@
   /* ---------------------------------------------------------
      7. Cursor propio y botones magnéticos
      --------------------------------------------------------- */
+  // recuadros de detección: la confianza va cambiando sola, como si siguiera detectando
+  function initLocks() {
+    const els = $$('[data-lock]');
+    if (!els.length || reduced) return;
+    els.forEach((el) => { el.dataset.lockName = el.dataset.lock.replace(/\s*[\d.,]+\s*%\s*$/, ''); });
+    const tick = () => {
+      const vh = window.innerHeight;
+      els.forEach((el) => {
+        if (!el.classList.contains('is-in')) return;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh || Math.random() < 0.35) return;
+        const v = 93 + Math.random() * 6.8;
+        const txt = Math.random() < 0.5 ? Math.round(v).toString() : v.toFixed(1).replace('.', ',');
+        el.dataset.lock = `${el.dataset.lockName} ${txt} %`;
+      });
+      setTimeout(tick, 650 + Math.random() * 500);
+    };
+    tick();
+  }
   function initCursor() {
     if (!finePointer || reduced) return;
     let tx = -100, ty = -100, x = -100, y = -100;
@@ -672,7 +692,7 @@
   initHexGrid();
   initAnchors();
   initReveal();
-  initCursor();
+  initLocks();
   initMagnetic();
   initRotator();
   initLightbox();
