@@ -205,6 +205,7 @@
         galerías horizontales, frase encendida y pasos
      --------------------------------------------------------- */
   const progress = $('#progress'), nav = $('#nav'), rail = $('#rail'), cursor = $('#cursor');
+  const ringEl = $('#ring-scroll');
   const themed = $$('[data-theme]');
   const railLinks = $$('a', rail);
   const scenes = $$('[data-scene]');
@@ -266,6 +267,9 @@
       h.bar.style.transform = `scaleX(${p.toFixed(4)})`;
     });
 
+    // el sello de "Sobre mí" gira un poco más con el scroll
+    if (ringEl) ringEl.style.transform = `rotate(${(y * 0.09).toFixed(1)}deg)`;
+
     // frase que se enciende palabra por palabra
     scrubs.forEach((s) => {
       const r = s.el.getBoundingClientRect();
@@ -305,8 +309,9 @@
     };
     requestAnimationFrame(step);
   }
+  let startHero = () => {};
   function initReveal() {
-    const targets = $$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar');
+    const targets =$$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar');
     const counters = $$('[data-count]');
     if (reduced || !('IntersectionObserver' in window)) {
       targets.forEach((el) => el.classList.add('is-in'));
@@ -324,11 +329,11 @@
     }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
     targets.forEach((el) => io.observe(el));
     counters.forEach((el) => io.observe(el));
-    // el título del inicio entra al cargar
-    requestAnimationFrame(() => $$('.hero [data-chars]').forEach((el, i) => {
-      $$('.ch', el).forEach((c) => c.style.setProperty('--d', `${220 + i * 260}ms`));
+    // el título del inicio entra cuando termina la pantalla de carga
+    startHero = () => $$('.hero [data-chars]').forEach((el, i) => {
+      $$('.ch', el).forEach((c) => c.style.setProperty('--d', `${120 + i * 260}ms`));
       el.classList.add('is-in');
-    }));
+    });
   }
 
   /* ---------------------------------------------------------
@@ -367,19 +372,29 @@
   function initRotator() {
     const el = $('#rotator');
     if (!el || reduced) return;
-    const words = ['curioso', 'técnico', 'competitivo'];
+    const words = ['curioso', 'técnico', 'competitivo', 'amante de las aves'];
     let i = 0;
-    setInterval(() => {
-      el.classList.add('is-out');
-      setTimeout(() => { i = (i + 1) % words.length; el.textContent = words[i]; el.classList.remove('is-out'); }, 360);
-    }, 2600);
+    setInterval(() => { i = (i + 1) % words.length; scrambleTo(el, words[i]); }, 2800);
+  }
+  // el texto se "decodifica": letras al azar que van quedando en su lugar
+  const GLYPHS = '01<>/{}[]=+*#';
+  function scrambleTo(el, text, dur = 700) {
+    const t0 = performance.now();
+    const step = (now) => {
+      const p = clamp((now - t0) / dur, 0, 1);
+      let s = '';
+      for (let k = 0; k < text.length; k++) s += text[k] === ' ' || k < text.length * p ? text[k] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+      el.textContent = s;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   /* ---------------------------------------------------------
      9. Visor de imágenes
      --------------------------------------------------------- */
   function initLightbox() {
-    const shots = $$('.shot, .bird');
+    const shots = $$('.shot, .bird, .memory');
     const dlg = $('#lightbox');
     if (!dlg || typeof dlg.showModal !== 'function') return;
     const img = $('#lightbox-img'), cap = $('#lightbox-cap');
@@ -446,6 +461,183 @@
   /* ---------------------------------------------------------
      Inicio
      --------------------------------------------------------- */
+  /* ---------------------------------------------------------
+     11. Bandada de pájaros (identidad: fotografía de aves + fin del mundo)
+         Una bandada que vuela sola con reglas de "boids", se acerca al cursor
+         y se dispersa cuando hacés clic.
+     --------------------------------------------------------- */
+  function initFlock(canvas, cfg = {}) {
+    if (!canvas) return;
+    const host = canvas.parentElement;
+    const ctx = canvas.getContext('2d');
+    const rnd = mulberry(cfg.seed || 5);
+    const homeX = cfg.homeX ?? 0.7, homeY = cfg.homeY ?? 0.42;
+    let W = 0, H = 0, birds = [], raf = 0, visible = false, t = 0, last = 0;
+    const ptr = { x: -9999, y: -9999, on: false };
+
+    function spawn() {
+      const n = cfg.count || (W < 700 ? 16 : 34);
+      birds = [];
+      for (let i = 0; i < n; i++) {
+        const near = rnd();
+        birds.push({
+          x: reduced ? rnd() * W : W + 40 + rnd() * W * 0.5, y: H * 0.05 + rnd() * H * 0.8,
+          vx: -(1.6 + rnd() * 1.2), vy: (rnd() - 0.5) * 0.6, ph: rnd() * 6.283,
+          s: 6 + near * near * 12, a: 0.45 + near * 0.5, dark: rnd() < 0.16,
+        });
+      }
+    }
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const r = host.getBoundingClientRect();
+      W = r.width; H = r.height;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (!birds.length) spawn();
+      if (reduced) draw();
+    }
+    function step(dt) {
+      const k = Math.min(dt, 0.05) * 60;
+      t += dt;
+      const tx = (homeX + Math.sin(t * 0.25) * 0.12) * W, ty = (homeY + Math.cos(t * 0.33) * 0.16) * H;
+      for (const b of birds) {
+        let cx = 0, cy = 0, avx = 0, avy = 0, n = 0, sx = 0, sy = 0;
+        for (const o of birds) {
+          if (o === b) continue;
+          const dx = o.x - b.x, dy = o.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 < 12100) { n++; cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; if (d2 < 900) { sx -= dx; sy -= dy; } }
+        }
+        let ax = 0, ay = 0;
+        if (n) { ax += (cx / n - b.x) * 0.0008 + (avx / n - b.vx) * 0.04; ay += (cy / n - b.y) * 0.0008 + (avy / n - b.vy) * 0.04; }
+        ax += sx * 0.01; ay += sy * 0.01;
+        ax += (tx - b.x) * 0.00018; ay += (ty - b.y) * 0.00018;
+        if (ptr.on) {
+          const dx = ptr.x - b.x, dy = ptr.y - b.y, d = Math.hypot(dx, dy) || 1;
+          if (d < 300) { const f = 1 - d / 300; ax += (dx / d) * f * 0.06; ay += (dy / d) * f * 0.06; if (d < 90) { ax -= (dx / d) * 0.2; ay -= (dy / d) * 0.2; } }
+        }
+        b.vx += ax * k; b.vy += ay * k;
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp > 3.1) { b.vx *= 3.1 / sp; b.vy *= 3.1 / sp; } else if (sp < 1) { b.vx *= 1 / (sp || 1); b.vy *= 1 / (sp || 1); }
+        b.x += b.vx * k; b.y += b.vy * k;
+        b.ph += (0.16 + Math.min(sp, 3) * 0.07) * k * (0.8 + b.s * 0.01);
+        if (b.y < 20) b.vy += 0.08 * k;
+        if (b.y > H - 20) b.vy -= 0.08 * k;
+        if (b.x < -90) b.x = W + 90;
+        if (b.x > W + 200) b.x = -60;
+      }
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const b of birds) {
+        const f = Math.sin(b.ph), s = b.s;
+        ctx.save();
+        ctx.translate(b.x, b.y); ctx.rotate(clamp(b.vy * 0.12, -0.4, 0.4));
+        ctx.beginPath();
+        ctx.moveTo(-s, s * (0.1 - 0.6 * f));
+        ctx.quadraticCurveTo(-s * 0.45, s * (-0.45 - 0.35 * f), 0, 0);
+        ctx.quadraticCurveTo(s * 0.45, s * (-0.45 - 0.35 * f), s, s * (0.1 - 0.6 * f));
+        ctx.lineWidth = Math.max(1.2, s * 0.16);
+        ctx.strokeStyle = b.dark ? `rgba(11,31,46,${b.a * 0.8})` : `rgba(14,140,127,${b.a})`;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    function frame(now) {
+      const dt = last ? (now - last) / 1000 : 0.016; last = now;
+      step(dt); draw();
+      raf = requestAnimationFrame(frame);
+    }
+    const start = () => { if (!raf && !reduced && visible && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+
+    resize();
+    let rt;
+    new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(resize, 120); }).observe(host);
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; visible ? start() : stop(); }).observe(host);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    host.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = true;
+    });
+    host.addEventListener('pointerleave', () => { ptr.on = false; });
+    host.addEventListener('pointerdown', (e) => {                // clic: la bandada se dispersa
+      const r = canvas.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      for (const b of birds) {
+        const dx = b.x - px, dy = b.y - py, d = Math.hypot(dx, dy) || 1;
+        if (d < 420) { const f = 1 - d / 420; b.vx += (dx / d) * 6 * f; b.vy += (dy / d) * 6 * f; }
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------
+     12. Pantalla de carga con un pájaro que bate las alas
+     --------------------------------------------------------- */
+  function initLoader() {
+    const el = $('#loader'), n = $('#loader-n');
+    const done = () => { document.documentElement.classList.add('is-ready'); startHero(); };
+    if (!el || reduced) { if (el) el.remove(); done(); return; }
+    let v = 0, loaded = document.readyState === 'complete';
+    const t0 = Date.now();
+    window.addEventListener('load', () => { loaded = true; });
+    const iv = setInterval(() => {
+      const elapsed = Date.now() - t0;
+      v += Math.max(1, ((loaded ? 100 : 86) - v) * 0.12);
+      if (v > 99.4) v = 100;
+      n.textContent = Math.round(v);
+      if ((v >= 100 && elapsed > 1000) || elapsed > 3200) {
+        clearInterval(iv); n.textContent = '100';
+        el.classList.add('is-done'); done();
+        setTimeout(() => el.remove(), 1000);
+      }
+    }, 40);
+  }
+
+  /* ---------------------------------------------------------
+     13. Cinta de palabras: avanza sola y reacciona a la velocidad del scroll
+     --------------------------------------------------------- */
+  function initMarquee() {
+    const track = $('.marquee__track');
+    if (!track || reduced) return;
+    track.style.animation = 'none';
+    let x = 0, vel = 0, last = window.scrollY;
+    const tick = () => {
+      const dy = window.scrollY - last; last = window.scrollY;
+      vel = lerp(vel, dy, 0.12);
+      const dir = vel < -1 ? -1 : 1;
+      x -= (0.7 + Math.min(Math.abs(vel), 60) * 0.3) * dir;
+      const half = track.scrollWidth / 2;
+      if (x <= -half) x += half;
+      if (x > 0) x -= half;
+      track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) skewX(${clamp(-vel * 0.2, -9, 9).toFixed(2)}deg)`;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------------------------------------------------
+     14. El nombre se "decodifica" al pasar el cursor
+     --------------------------------------------------------- */
+  function initTitleScramble() {
+    const title = $('.hero__title');
+    if (!title || reduced || !finePointer) return;
+    let busy = false;
+    title.addEventListener('pointerenter', () => {
+      if (busy) return;
+      busy = true;
+      const chars = $$('.ch', title), orig = chars.map((c) => c.textContent), t0 = performance.now();
+      const total = 350 + chars.length * 70 + 40;
+      const tick = (now) => {
+        const e = now - t0;
+        chars.forEach((c, i) => { c.textContent = e >= 350 + i * 70 ? orig[i] : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]; });
+        if (e < total) requestAnimationFrame(tick);
+        else { chars.forEach((c, i) => { c.textContent = orig[i]; }); busy = false; }
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
   const year = $('#year');
   if (year) year.textContent = new Date().getFullYear();
 
@@ -460,6 +652,11 @@
   initRotator();
   initLightbox();
   initMap();
+  initFlock($('#flock'), { seed: 5, homeX: 0.72, homeY: 0.42 });
+  initFlock($('#flock-contact'), { seed: 17, count: 14, homeX: 0.5, homeY: 0.8 });
+  initMarquee();
+  initTitleScramble();
+  initLoader();
   measureHscroll();
 
   window.addEventListener('load', () => { initSmooth(); measureHscroll(); onScroll(); });

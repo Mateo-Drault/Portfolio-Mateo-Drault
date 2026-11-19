@@ -22,6 +22,10 @@
   <script src="js/main.js" defer></script>
 </head>
 <body>
+  <div class="loader" id="loader" aria-hidden="true">
+    <svg class="loader__bird" viewBox="0 0 120 60"><path d="M6 34 Q32 4 60 32 Q88 4 114 34"/></svg>
+    <p class="loader__n"><span id="loader-n">0</span><i>%</i></p>
+  </div>
   <a class="skip" href="#sobre-mi">Saltar al contenido</a>
   <div class="progress" id="progress" aria-hidden="true"></div>
   <div class="cursor" id="cursor" aria-hidden="true"></div>
@@ -52,8 +56,7 @@
   <main>
     <!-- ================= INICIO ================= -->
     <section class="hero" id="inicio" data-theme="light">
-      <div class="lattice lattice--hero-a" data-lattice="light" data-seed="7" data-size="1400" data-speed="-0.12" aria-hidden="true"></div>
-      <div class="lattice lattice--hero-b" data-lattice="light" data-seed="23" data-size="1000" data-speed="0.1" aria-hidden="true"></div>
+      <canvas class="flock" id="flock" aria-hidden="true"></canvas>
 
       <div class="hero__inner container">
         <p class="eyebrow">Portfolio · 2026</p>
@@ -63,7 +66,7 @@
         </h1>
         <p class="hero__lead">Programación, inteligencia artificial y videojuegos. Una mezcla de lo técnico y lo sensible.</p>
         <p class="hero__words">
-          <span class="sr-only">Soy curioso, técnico y competitivo.</span>
+          <span class="sr-only">Soy curioso, técnico, competitivo y amante de las aves.</span>
           <span aria-hidden="true">Soy <em id="rotator" class="rotator">curioso</em></span>
         </p>
         <div class="hero__cta">
@@ -71,6 +74,7 @@
           <a class="btn btn--line" href="#contacto" data-magnetic>Contacto</a>
         </div>
       </div>
+      <p class="hero__place" aria-hidden="true"><i></i>54° S · Tierra del Fuego</p>
       <a class="scroll-cue" href="#sobre-mi" aria-label="Seguir bajando"><span></span></a>
     </section>
 
@@ -88,6 +92,12 @@
           <span class="portrait__plate" aria-hidden="true"></span>
           <span class="portrait__frame"><span class="portrait__img"><img src="assets/img/mateo.jpg" width="1200" height="1154" alt="Mateo Drault con una campera negra, haciendo un gesto de pulgar hacia arriba frente a un lago con montañas nevadas"></span></span>
           <figcaption>Mateo Drault</figcaption>
+          <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true">
+            <defs><path id="ring-path" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/></defs>
+            <circle class="ring__bg" cx="100" cy="100" r="98"/>
+            <g class="ring__scroll" id="ring-scroll"><g class="ring__spin"><text><textPath href="#ring-path" textLength="470" lengthAdjust="spacing">TIERRA DEL FUEGO · CÓDIGO · IA · AVES · VIDEOJUEGOS ·</textPath></text></g></g>
+            <path class="ring__bird" d="M68 106 Q84 76 100 102 Q116 76 132 106"/>
+          </svg>
         </figure>
 
         <div class="about__text">
@@ -362,12 +372,17 @@
           <div class="north__text">
             <p class="eyebrow reveal">De dónde vengo</p>
             <h2 class="north__title" id="north-title" data-split>Cinco años en la punta del mundo</h2>
-            <p class="north__lead reveal">Viví cinco años en Tierra del Fuego, casi en el extremo sur de Sudamérica. Rodeado de montañas, bosques y mucho cielo, me conecté con la naturaleza como nunca antes.</p>
+            <p class="north__lead reveal">Viví cinco años en Tierra del Fuego, desde los 7 años, casi en el extremo sur de Sudamérica. Rodeado de montañas, bosques y mucho cielo, me conecté con la naturaleza como nunca antes.</p>
             <p class="north__lead reveal">Ahí empecé a sacar fotos de pájaros, y terminé convirtiéndome en un gran amante de las aves.</p>
             <ul class="facts reveal" aria-label="Datos">
+              <li><b>7 años</b><span>cuando llegué</span></li>
               <li><b>5 años</b><span>en Tierra del Fuego</span></li>
               <li><b>54° S</b><span>latitud aproximada</span></li>
             </ul>
+            <div class="memories reveal">
+              <button class="memory" type="button" data-group="tdf" data-full="assets/img/tdf-nieve.jpg" data-caption="Tierra del Fuego — nieve"><span class="memory__frame"><span class="memory__img" style="aspect-ratio:3/4"><img src="assets/img/tdf-nieve.jpg" width="750" height="1000" loading="lazy" alt="Un chico con una campera de colores junto a un perro que muerde una bola de nieve, en un bosque nevado"></span></span></button>
+              <button class="memory memory--b" type="button" data-group="tdf" data-full="assets/img/tdf-lago.jpg" data-caption="Tierra del Fuego — el lago"><span class="memory__frame"><span class="memory__img" style="aspect-ratio:4/3"><img src="assets/img/tdf-lago.jpg" width="1100" height="825" loading="lazy" alt="Un chico arrodillado sobre una tabla de paddle surf celeste en un lago rodeado de montañas con nieve"></span></span></button>
+            </div>
           </div>
           <figure class="mapcard reveal" data-mapcard>
             <span class="mapcard__frame"><span class="mapcard__map" id="map" role="img" aria-label="Mapa del extremo sur de Sudamérica con Tierra del Fuego marcada"></span></span>
@@ -402,7 +417,7 @@
 
     <!-- ================= CONTACTO ================= -->
     <section class="contact" id="contacto" data-theme="light" aria-labelledby="contact-title">
-      <div class="lattice lattice--contact" data-lattice="light" data-seed="77" data-size="1100" data-speed="-0.1" aria-hidden="true"></div>
+      <canvas class="flock flock--contact" id="flock-contact" aria-hidden="true"></canvas>
       <div class="container contact__inner">
         <p class="eyebrow reveal">Contacto</p>
         <h2 class="contact__title" id="contact-title" data-split>¿Hacemos algo juntos?</h2>
