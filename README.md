@@ -18,12 +18,15 @@ Después entrá a http://localhost:5173. (No lo abras con doble clic en `index.h
 
 ## Subir a Vercel
 
-1. Poné esta carpeta (`portfolio`) en su propio repositorio de GitHub.
-2. En vercel.com → **Add New → Project** → elegí el repositorio.
-3. Framework Preset: **Other**. No hace falta Build Command ni Output Directory.
-4. **Deploy**.
+Esta carpeta ya es un repositorio de git con su primer commit.
 
-También se puede con la CLI: `npx vercel` dentro de la carpeta.
+1. **Publicalo en GitHub.** Con GitHub Desktop: *File → Add local repository* → elegí esta carpeta → *Publish repository* (nombre sugerido: `portfolio`).
+2. **Importalo en Vercel.** En vercel.com → *Add New → Project* → elegí el repositorio. Framework Preset: **Other**. No hace falta Build Command ni Output Directory. → **Deploy**.
+3. **Cada cambio nuevo**: hacés commit y push desde GitHub Desktop y Vercel lo publica solo.
+
+Alternativa sin GitHub: `npx vercel` dentro de la carpeta (te pide iniciar sesión) y `npx vercel --prod` para publicar.
+
+Después podés ponerle tu propio dominio en *Settings → Domains* del proyecto en Vercel.
 
 ## Qué editar
 
