@@ -1,0 +1,470 @@
+/* Portfolio — Mateo Drault */
+(() => {
+  'use strict';
+
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mulberry = (a) => () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  /* ---------------------------------------------------------
+     1. Texto dividido (letras y palabras que suben)
+     --------------------------------------------------------- */
+  function splitChars() {
+    $$('[data-chars]').forEach((el) => {
+      const text = el.textContent;
+      el.textContent = '';
+      let i = 0;
+      for (const c of text) {
+        const s = document.createElement('span');
+        s.className = 'ch';
+        s.style.setProperty('--i', i++);
+        s.textContent = c === ' ' ? ' ' : c;
+        el.appendChild(s);
+      }
+    });
+  }
+  function splitWords() {
+    $$('[data-split]').forEach((el) => {
+      const words = el.textContent.trim().split(/\s+/);
+      el.textContent = '';
+      el.setAttribute('aria-label', words.join(' '));
+      words.forEach((w, i) => {
+        const o = document.createElement('span'); o.className = 'w'; o.setAttribute('aria-hidden', 'true');
+        const n = document.createElement('span'); n.className = 'wi'; n.style.setProperty('--i', i); n.textContent = w;
+        o.appendChild(n); el.appendChild(o); el.appendChild(document.createTextNode(' '));
+      });
+    });
+    // frase que se va "encendiendo" con el scroll
+    $$('[data-scrub]').forEach((el) => {
+      const words = el.textContent.trim().split(/\s+/);
+      el.textContent = '';
+      words.forEach((w) => {
+        const s = document.createElement('span'); s.className = 'sw'; s.textContent = w;
+        el.appendChild(s); el.appendChild(document.createTextNode(' '));
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------
+     2. Telarañas: redes de hebras con agujeros ovalados
+        (se dibujan una vez y se mueven con CSS + parallax)
+     --------------------------------------------------------- */
+  function drawLattice(canvas, size, seed, theme) {
+    // Forma simple y suave: una masa orgánica con unos pocos agujeros ovalados de bordes irregulares,
+    // con degradado, brillo y un borde de vidrio. Se dibuja una sola vez.
+    const rnd = mulberry(seed);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = canvas.height = Math.round(size * dpr);
+    const g = canvas.getContext('2d');
+    g.scale(dpr, dpr);
+    g.lineJoin = 'round';
+    const dark = theme === 'dark';
+    const TAU = Math.PI * 2;
+    const cx = size / 2, cy = size / 2, R0 = size * 0.4;
+    const ph = [rnd() * TAU, rnd() * TAU, rnd() * TAU];
+    const R = (a) => R0 * (1 + 0.1 * Math.sin(2 * a + ph[0]) + 0.07 * Math.sin(3 * a + ph[1]) + 0.035 * Math.sin(5 * a + ph[2]));
+
+    const body = new Path2D();
+    for (let i = 0; i <= 240; i++) {
+      const a = (i / 240) * TAU, r = R(a);
+      const X = cx + Math.cos(a) * r, Y = cy + Math.sin(a) * r;
+      i ? body.lineTo(X, Y) : body.moveTo(X, Y);
+    }
+    body.closePath();
+
+    // cuerpo: degradado y un brillo suave arriba a la izquierda
+    const gr = g.createLinearGradient(cx - R0, cy - R0, cx + R0, cy + R0);
+    if (dark) { gr.addColorStop(0, '#5C93CC'); gr.addColorStop(0.5, '#25507F'); gr.addColorStop(1, '#0C2444'); }
+    else { gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.45, '#DDF2EE'); gr.addColorStop(1, '#A9D8D0'); }
+    g.fillStyle = gr; g.fill(body);
+    const hl = g.createRadialGradient(cx - R0 * 0.4, cy - R0 * 0.45, 0, cx, cy, R0 * 1.2);
+    hl.addColorStop(0, dark ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.9)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hl; g.fill(body);
+
+    // agujeros: pocos, de distinto tamaño, con el borde un poco irregular
+    const holes = [];
+    const gap = size * 0.03;
+    const sizes = [];
+    for (let i = 0; i < 26; i++) sizes.push(size * (0.035 + Math.pow(rnd(), 1.6) * 0.1));
+    sizes.sort((a, b) => b - a);
+    for (const base of sizes) {
+      for (let t = 0; t < 200; t++) {
+        const a = rnd() * TAU, d = Math.sqrt(rnd());
+        const r = R(a) * 0.9 * d;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        const rx = base * (1 + rnd() * 0.45), ry = base * (0.62 + rnd() * 0.28);
+        const re = ((rx + ry) / 2) * 1.1;
+        if (Math.hypot(x - cx, y - cy) + re > R(a) * 0.97) continue;
+        if (holes.some((h) => Math.hypot(h.x - x, h.y - y) < h.re + re + gap)) continue;
+        holes.push({ x, y, rx, ry, re, rot: rnd() * Math.PI, q0: rnd() * TAU, q1: rnd() * TAU });
+        break;
+      }
+    }
+    const holePath = (h) => {
+      const p = new Path2D();
+      for (let i = 0; i <= 72; i++) {
+        const t = (i / 72) * TAU;
+        const w = 1 + 0.045 * Math.sin(2 * t + h.q0) + 0.035 * Math.sin(3 * t + h.q1);
+        const px = Math.cos(t) * h.rx * w, py = Math.sin(t) * h.ry * w;
+        const X = h.x + px * Math.cos(h.rot) - py * Math.sin(h.rot);
+        const Y = h.y + px * Math.sin(h.rot) + py * Math.cos(h.rot);
+        i ? p.lineTo(X, Y) : p.moveTo(X, Y);
+      }
+      p.closePath();
+      return p;
+    };
+    const paths = holes.map(holePath);
+    g.globalCompositeOperation = 'destination-out';
+    for (const p of paths) g.fill(p);
+    g.globalCompositeOperation = 'source-over';
+
+    // borde de vidrio: luz arriba a la izquierda y sombra suave abajo a la derecha
+    holes.forEach((h, i) => {
+      const lg = g.createLinearGradient(h.x - h.rx, h.y - h.rx, h.x + h.rx, h.y + h.rx);
+      lg.addColorStop(0, dark ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,1)');
+      lg.addColorStop(1, dark ? 'rgba(80,200,245,.55)' : 'rgba(40,150,138,.3)');
+      g.save();
+      g.shadowColor = dark ? 'rgba(80,200,245,.5)' : 'rgba(30,120,115,.3)'; g.shadowBlur = size * 0.012;
+      g.lineWidth = Math.max(2, Math.min(h.rx, h.ry) * 0.06);
+      g.strokeStyle = lg; g.stroke(paths[i]);
+      g.restore();
+    });
+    g.lineWidth = 2.5;
+    g.strokeStyle = dark ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.95)';
+    g.stroke(body);
+  }
+
+  const lattices = [];
+  function initLattices() {
+    $$('.lattice').forEach((el) => {
+      const canvas = document.createElement('canvas');
+      el.appendChild(canvas);
+      const size = parseInt(el.dataset.size, 10) || 900;
+      drawLattice(canvas, size, parseInt(el.dataset.seed, 10) || 1, el.dataset.lattice);
+      lattices.push({ el, speed: parseFloat(el.dataset.speed) || 0 });
+    });
+  }
+
+  /* ---------------------------------------------------------
+     3. Trama hexagonal (fondo de los capítulos)
+     --------------------------------------------------------- */
+  function initHexGrid() {
+    const r = 56, w = Math.sqrt(3) * r;
+    let d = '';
+    for (let row = 0; row * 1.5 * r < 1500 + r; row++) {
+      for (let col = -1; col * w < 2400 + w; col++) {
+        const cx = col * w + (row & 1 ? w / 2 : 0), cy = row * 1.5 * r;
+        const p = [0, 1, 2, 3, 4, 5].map((i) => {
+          const a = (Math.PI / 180) * (60 * i - 30);
+          return (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1);
+        });
+        d += 'M' + p.join('L') + 'Z';
+      }
+    }
+    const svg = `<svg viewBox="0 0 2400 1500" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><path d="${d}" fill="none" stroke="#C2A15B" stroke-width="1"/></svg>`;
+    $$('.hexgrid').forEach((h) => { h.innerHTML = svg; });
+  }
+
+  /* ---------------------------------------------------------
+     4. Scroll suave (Lenis, si cargó) y anclas
+     --------------------------------------------------------- */
+  let lenis = null;
+  function initSmooth() {
+    if (reduced || typeof window.Lenis !== 'function') return;
+    try {
+      lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 0.95 });
+      const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
+      requestAnimationFrame(raf);
+      lenis.on('scroll', onScroll);
+    } catch (e) { lenis = null; }
+  }
+  function initAnchors() {
+    $$('a[href^="#"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const id = a.getAttribute('href');
+        const t = id.length > 1 ? $(id) : null;
+        if (!t) return;
+        e.preventDefault();
+        if (lenis) lenis.scrollTo(t, { duration: 1.6, easing: (x) => 1 - Math.pow(1 - x, 4) });
+        else t.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------
+     5. Bucle de scroll: progreso, tema, parallax, escenas,
+        galerías horizontales, frase encendida y pasos
+     --------------------------------------------------------- */
+  const progress = $('#progress'), nav = $('#nav'), rail = $('#rail'), cursor = $('#cursor');
+  const themed = $$('[data-theme]');
+  const railLinks = $$('a', rail);
+  const scenes = $$('[data-scene]');
+  const scrubs = $$('[data-scrub]').map((el) => ({ el, words: $$('.sw', el) }));
+  const stepsEls = $$('[data-steps]').map((el) => ({ el, items: $$('.step', el) }));
+  const hscrolls = $$('[data-hscroll]').map((el) => ({ el, track: $('.hscroll__track', el), bar: $('.hscroll__bar span', el), dist: 0 }));
+
+  function measureHscroll() {
+    hscrolls.forEach((h) => {
+      h.dist = Math.max(0, h.track.scrollWidth - window.innerWidth);
+      h.el.style.height = `${h.dist + window.innerHeight * 1.05}px`;
+    });
+  }
+
+  let ticking = false;
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  function update() {
+    ticking = false;
+    const y = window.scrollY, vh = window.innerHeight;
+    const max = document.documentElement.scrollHeight - vh;
+    progress.style.transform = `scaleX(${max > 0 ? clamp(y / max, 0, 1) : 0})`;
+    nav.classList.toggle('is-scrolled', y > 24);
+
+    // tema (claro/oscuro) según la sección bajo la barra
+    let theme = 'light', activeId = null;
+    const diag = window.innerWidth * (window.innerWidth <= 980 ? 0.09 : 0.06);
+    themed.forEach((s) => {
+      const r = s.getBoundingClientRect();
+      const top = s.classList.contains('chapter') ? r.top + diag * 0.5 : r.top;
+      if (top <= 56 && r.bottom > 56) theme = s.dataset.theme;
+      if (r.top <= vh * 0.5 && r.bottom > vh * 0.5) activeId = s.id;
+    });
+    const dark = theme === 'dark';
+    nav.classList.toggle('is-dark', dark);
+    rail.classList.toggle('is-dark', dark);
+    cursor.classList.toggle('is-dark', dark);
+    railLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${activeId}`));
+
+    // parallax de las telarañas
+    lattices.forEach((l) => {
+      const r = l.el.parentElement.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > vh + 200) return;
+      l.el.style.transform = `translate3d(0, ${(((r.top + r.height / 2) - vh / 2) * l.speed).toFixed(1)}px, 0)`;
+    });
+
+    // escenas de entrada de cada capítulo
+    scenes.forEach((s) => {
+      const r = s.getBoundingClientRect();
+      if (r.bottom < -50 || r.top > vh + 50) return;
+      s.style.setProperty('--p', clamp(-r.top / (r.height - vh), 0, 1).toFixed(4));
+    });
+
+    // galerías que avanzan hacia el costado
+    hscrolls.forEach((h) => {
+      const r = h.el.getBoundingClientRect();
+      if (r.bottom < -50 || r.top > vh + 50) return;
+      const p = clamp(-r.top / (r.height - vh), 0, 1);
+      h.track.style.transform = `translate3d(${(-p * h.dist).toFixed(1)}px, 0, 0)`;
+      h.bar.style.transform = `scaleX(${p.toFixed(4)})`;
+    });
+
+    // frase que se enciende palabra por palabra
+    scrubs.forEach((s) => {
+      const r = s.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = clamp((vh * 0.82 - r.top) / (r.height + vh * 0.25), 0, 1);
+      const n = s.words.length;
+      s.words.forEach((w, i) => {
+        const v = clamp((p * (n + 6) - i) / 6, 0, 1);
+        w.style.setProperty('--p', v.toFixed(3));
+      });
+    });
+
+    // pasos de "cómo funciona"
+    stepsEls.forEach((s) => {
+      const r = s.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = clamp((vh * 0.85 - r.top) / (vh * 0.55), 0, 1);
+      s.el.style.setProperty('--p', p.toFixed(3));
+      s.items.forEach((it, i) => it.classList.toggle('on', p > i / s.items.length + 0.05));
+    });
+  }
+
+  /* ---------------------------------------------------------
+     6. Aparición al entrar en pantalla (y contadores)
+     --------------------------------------------------------- */
+  function countUp(el) {
+    const end = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || '0', 10);
+    const suffix = el.dataset.suffix || '';
+    const fmt = (v) => v.toLocaleString('es-AR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suffix;
+    if (reduced) { el.textContent = fmt(end); return; }
+    const t0 = performance.now(), dur = 1800;
+    const step = (now) => {
+      const t = clamp((now - t0) / dur, 0, 1);
+      el.textContent = fmt(end * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function initReveal() {
+    const targets = $$('.reveal, [data-split], [data-chars]:not(.hero [data-chars]), .edge, .pillar');
+    const counters = $$('[data-count]');
+    if (reduced || !('IntersectionObserver' in window)) {
+      targets.forEach((el) => el.classList.add('is-in'));
+      counters.forEach(countUp);
+      $$('.hero [data-chars]').forEach((el) => el.classList.add('is-in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('is-in');
+        if (en.target.matches('[data-count]')) countUp(en.target);
+        io.unobserve(en.target);
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+    targets.forEach((el) => io.observe(el));
+    counters.forEach((el) => io.observe(el));
+    // el título del inicio entra al cargar
+    requestAnimationFrame(() => $$('.hero [data-chars]').forEach((el, i) => {
+      $$('.ch', el).forEach((c) => c.style.setProperty('--d', `${220 + i * 260}ms`));
+      el.classList.add('is-in');
+    }));
+  }
+
+  /* ---------------------------------------------------------
+     7. Cursor propio y botones magnéticos
+     --------------------------------------------------------- */
+  function initCursor() {
+    if (!finePointer || reduced) return;
+    let tx = -100, ty = -100, x = -100, y = -100;
+    window.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; cursor.classList.add('is-on'); });
+    document.addEventListener('pointerleave', () => cursor.classList.remove('is-on'));
+    const tick = () => {
+      x = lerp(x, tx, 0.2); y = lerp(y, ty, 0.2);
+      cursor.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      requestAnimationFrame(tick);
+    };
+    tick();
+    document.addEventListener('pointerover', (e) => {
+      cursor.classList.toggle('is-hover', !!e.target.closest('a, button, [data-magnetic]'));
+    });
+  }
+  function initMagnetic() {
+    if (!finePointer || reduced) return;
+    $$('[data-magnetic]').forEach((el) => {
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        el.style.transform = `translate(${(dx * 0.22).toFixed(1)}px, ${(dy * 0.3).toFixed(1)}px)`;
+      });
+      el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+    });
+  }
+
+  /* ---------------------------------------------------------
+     8. Palabras que rotan en el inicio
+     --------------------------------------------------------- */
+  function initRotator() {
+    const el = $('#rotator');
+    if (!el || reduced) return;
+    const words = ['curioso', 'técnico', 'competitivo'];
+    let i = 0;
+    setInterval(() => {
+      el.classList.add('is-out');
+      setTimeout(() => { i = (i + 1) % words.length; el.textContent = words[i]; el.classList.remove('is-out'); }, 360);
+    }, 2600);
+  }
+
+  /* ---------------------------------------------------------
+     9. Visor de imágenes
+     --------------------------------------------------------- */
+  function initLightbox() {
+    const shots = $$('.shot, .bird');
+    const dlg = $('#lightbox');
+    if (!dlg || typeof dlg.showModal !== 'function') return;
+    const img = $('#lightbox-img'), cap = $('#lightbox-cap');
+    let group = [], idx = 0;
+    const show = (i) => {
+      idx = (i + group.length) % group.length;
+      const s = group[idx];
+      img.src = s.dataset.full;
+      img.alt = $('img', s)?.alt || '';
+      cap.textContent = s.dataset.caption || '';
+    };
+    shots.forEach((s) => s.addEventListener('click', () => {
+      group = shots.filter((o) => o.dataset.group === s.dataset.group);
+      show(group.indexOf(s));
+      dlg.showModal();
+      if (lenis) lenis.stop();
+    }));
+    dlg.addEventListener('close', () => { if (lenis) lenis.start(); });
+    $('#lb-prev').addEventListener('click', () => show(idx - 1));
+    $('#lb-next').addEventListener('click', () => show(idx + 1));
+    $('#lb-close').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+  }
+
+  /* ---------------------------------------------------------
+     10. Mapa de Tierra del Fuego (Leaflet + mosaicos de CARTO/OpenStreetMap)
+         Arranca mostrando Sudamérica y "viaja" hasta el extremo sur al aparecer.
+     --------------------------------------------------------- */
+  function initMap() {
+    const el = $('#map');
+    if (!el || typeof window.L === 'undefined') return;
+    const L = window.L;
+    const map = L.map(el, {
+      zoomControl: false, scrollWheelZoom: false, dragging: false, doubleClickZoom: false,
+      touchZoom: false, boxZoom: false, keyboard: false, zoomSnap: 1,
+    }).setView([-27, -62], 3);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 16,
+      attribution: 'Tiles &copy; <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> &mdash; Esri, DeLorme, NAVTEQ',
+    }).addTo(map);
+    const spot = [-54.4, -67.7];
+    L.marker(spot, {
+      interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'pin', html: '<span class="pin__ring"></span><span class="pin__dot"></span>', iconSize: [24, 24], iconAnchor: [12, 12] }),
+    }).addTo(map);
+    L.tooltip({ permanent: true, direction: 'right', offset: [14, 0], className: 'pin-label' })
+      .setLatLng(spot).setContent('Tierra del Fuego').addTo(map);
+
+    new IntersectionObserver((entries, io) => {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      map.invalidateSize();
+      setTimeout(() => {
+        if (reduced) map.setView([-53.9, -67.7], 6);
+        else map.flyTo([-53.9, -67.7], 6, { duration: 3.6, easeLinearity: 0.2 });
+      }, 700);
+    }, { threshold: 0.45 }).observe(el);
+  }
+
+  /* ---------------------------------------------------------
+     Inicio
+     --------------------------------------------------------- */
+  const year = $('#year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  splitChars();
+  splitWords();
+  initLattices();
+  initHexGrid();
+  initAnchors();
+  initReveal();
+  initCursor();
+  initMagnetic();
+  initRotator();
+  initLightbox();
+  initMap();
+  measureHscroll();
+
+  window.addEventListener('load', () => { initSmooth(); measureHscroll(); onScroll(); });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  let rt;
+  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { measureHscroll(); onScroll(); }, 120); });
+  onScroll();
+})();
